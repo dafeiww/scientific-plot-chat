@@ -1,0 +1,1844 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>科研绘图工作台 · 交互原型</title>
+<style>
+:root{--ink:#162d55;--muted:#506785;--quiet:#60748d;--blue:#1165e9;--accent:#1165e9;--tint:#ebf3ff;--line:#dce5f1;--paper:#fff;--bg:#edf2f9;--shadow:0 12px 38px #1a36531e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,[role=separator]:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button{border:0;background:none;padding:0}h1,h2,h3,p{margin:0}[hidden]{display:none!important}
+.wb-icon{width:17px;height:17px;flex:none;vertical-align:-3px}
+.wb-header{height:60px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:9px;padding:0 18px}
+.wb-brand{display:flex;align-items:center;gap:8px}
+.wb-brand-mark{width:33px;height:33px;border-radius:10px;display:grid;place-items:center;flex:none;color:white;background:#1268e9}
+.wb-brand-mark .wb-icon{width:22px;height:22px}
+.wb-brand-label{font-weight:750;line-height:1.25}.wb-brand-label small{display:block;font-size:9px;letter-spacing:.12em;color:var(--quiet);margin-top:3px}
+.wb-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:white;white-space:nowrap;font-size:12px;font-weight:650;color:var(--ink);text-decoration:none}
+.wb-button:hover,.wb-iconbutton:hover{background:#eef5ff;color:#0b53be;border-color:#c5d9f6}
+.wb-button.primary{background:#1165e9;border-color:#1165e9;color:white;box-shadow:0 2px 4px #1a63d322}.wb-button.primary:hover{background:#0b53c6}
+.wb-button.soft{background:#edf4ff;color:#2052a0;border-color:#deebff}.wb-button[aria-pressed=true]{background:#e5f0ff;color:#174fa9;border-color:#c4dafa}
+.wb-iconbutton{width:33px;height:33px;display:inline-grid;place-items:center;border:1px solid transparent;border-radius:7px;color:var(--muted);flex:none}
+.wb-iconbutton:disabled,.wb-button:disabled{opacity:.55}
+/* The full tree uses text hierarchy; the compact rail keeps two live shortcuts. */
+.wb-shell{--wb-nav-w:240px;--wb-rail-w:60px;display:grid;grid-template-columns:var(--wb-nav-custom,var(--wb-nav-w)) minmax(0,1fr);height:calc(100vh - 60px);min-height:540px;min-width:0;transition:grid-template-columns 190ms cubic-bezier(.22,.84,.31,1)}
+.wb-shell.nav-collapsed{grid-template-columns:var(--wb-rail-w) minmax(0,1fr)}
+.wb-shell.nav-resizing{transition:none}
+.wb-nav{position:relative;background:#f8faff;border-right:1px solid #dce5f2;min-width:0;min-height:0;display:flex;flex-direction:column;padding:15px 12px 11px;gap:15px}
+.wb-navhead{display:flex;align-items:center;gap:7px;min-height:37px;min-width:0;padding-inline:3px 0}
+.wb-navhead h2{font-size:13px;font-weight:730;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.wb-navtoggle{margin-left:auto;width:36px;height:36px;border-radius:8px}
+.wb-navtoggle .wb-icon{width:17px;height:17px}
+.wb-navbody{min-height:0;min-width:0;overflow:auto;scrollbar-width:thin}
+.wb-project,.wb-record{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:5px 9px;border-radius:8px;text-align:left;position:relative}
+.wb-project{font-weight:690;color:#28466e}
+.wb-project .wb-nav-arrow{margin-left:auto;color:#607895;flex:none}
+.wb-project .wb-nav-arrow .wb-icon{width:14px;height:14px}
+.wb-project[aria-expanded=false] .wb-nav-arrow .wb-icon{transform:rotate(-90deg)}
+.wb-nav-label{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.wb-records{margin:6px 0 2px 16px;padding:0 0 0 9px;border-left:1px solid #dfe7f3;display:grid;gap:4px}
+.wb-record{font-size:13px;color:#49617f;min-height:40px;font-weight:545}
+.wb-record>span[data-wb-icon]{display:none}
+.wb-record[data-empty=true]{opacity:.66}
+.wb-record[data-empty=true]:hover{opacity:1;background:#f2f6fc}
+.wb-record[aria-current]{color:#154c9d;background:#e8f1ff;font-weight:720}
+.wb-record:hover:not(:disabled),.wb-project:hover{background:#eef4ff;color:#174da8}
+.wb-record[aria-current]:hover{background:#e2edff}
+.wb-record:disabled{color:#6a7c94}
+.wb-navfoot{margin-top:auto;min-height:39px;padding:9px 3px 0;border-top:1px solid #e3ebf5;color:#59708e;font-size:11px;display:flex;align-items:center;gap:7px}
+.wb-navfoot .wb-icon{width:15px;height:15px}
+.wb-mobile-current{display:none}
+.wb-nav-resize{position:absolute;z-index:5;top:7px;bottom:7px;right:-6px;width:12px;display:grid;place-items:center;cursor:col-resize;touch-action:none;border-radius:6px}
+.wb-nav-resize::before{content:"";width:3px;height:30px;border-radius:3px;background:#a7bad5;pointer-events:none}
+.wb-nav-resize::after{content:"";position:absolute;inset:0 5px;background:#4b89e3;border-radius:2px;opacity:0;pointer-events:none}
+.wb-nav-resize:hover::after,.wb-nav-resize:focus-visible::after,.wb-shell.nav-resizing .wb-nav-resize::after{opacity:1}
+.wb-shell.nav-collapsed .wb-nav-resize{display:none}
+.wb-shell.nav-collapsed .wb-nav{padding:14px 7px;gap:11px}
+.wb-shell.nav-collapsed .wb-nav-label,.wb-shell.nav-collapsed .wb-navhead h2,.wb-shell.nav-collapsed .wb-nav .wb-project,.wb-shell.nav-collapsed .wb-record:disabled,.wb-shell.nav-collapsed .wb-navfoot{display:none}
+.wb-shell.nav-collapsed .wb-navhead{padding-inline:0;justify-content:center}
+.wb-shell.nav-collapsed .wb-navtoggle{margin:0}
+.wb-shell.nav-collapsed .wb-navbody{border-top:1px solid #e3ebf5;padding-top:10px}
+.wb-shell.nav-collapsed .wb-records{padding:0;border:0;margin:0;gap:8px}
+.wb-shell.nav-collapsed .wb-record{justify-content:center;width:44px;min-height:44px;margin-inline:auto;padding:0}
+.wb-shell.nav-collapsed .wb-record>span[data-wb-icon]{display:inline-flex}
+.wb-shell.nav-collapsed .wb-record .wb-icon{width:18px;height:18px}
+.wb-work{min-width:0;min-height:0;padding:10px 10px 10px 9px;display:grid;grid-template-columns:minmax(305px,var(--split,47%)) 12px minmax(300px,1fr);position:relative}
+.wb-work #legacyChat,.wb-result{border:1px solid #dce5f1;border-radius:11px;box-shadow:0 2px 7px #233c6309}
+.wb-work.only-plot{grid-template-columns:12px minmax(0,1fr)}
+.wb-work.only-chat{grid-template-columns:minmax(0,1fr) 12px}
+.wb-work.only-plot #legacyChat,.wb-work.only-chat #legacyResult{display:none}
+.wb-splitcol{position:relative;height:100%;display:grid;place-items:center}
+.wb-splitter{width:12px;height:100%;display:grid;place-items:center;cursor:col-resize;touch-action:none;border-radius:7px;position:relative}
+.wb-splitter:before{content:"";height:52px;width:3px;border-radius:3px;background:#c3d2e6;transition:background 140ms}
+.wb-splitcol:hover .wb-splitter:before{background:#8fa9cd}
+.wb-splitter:after{content:"";position:absolute;inset:0 4px;border-radius:5px}
+.wb-splitter:hover:after,.wb-splitter:focus:after,.wb-splitter.dragging:after{background:#438bf06d}
+body.dragging{user-select:none;cursor:col-resize}
+.wb-result{background:var(--paper);position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:11px}
+.wb-result-head{position:relative;z-index:3;display:grid;gap:8px;padding:12px 13px 0;border-bottom:1px solid var(--line);background:#fff;border-radius:11px 11px 0 0}
+.wb-result-meta,.wb-result-line,.wb-actions,.wb-status,.wb-toolbar,.wb-footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wb-result-meta,.wb-result-line{justify-content:space-between}
+.wb-heading{flex:1 1 125px;min-width:0}
+.wb-heading h1{font-size:16px;font-weight:750;line-height:1.35;overflow-wrap:anywhere}
+.wb-eyebrow{font-size:11px;font-weight:620;color:var(--quiet);margin-bottom:3px}
+.wb-actions{justify-content:flex-end}
+.wb-actions .wb-icon{width:14px;height:14px}
+.wb-popwrap{position:relative}
+.wb-pop{position:absolute;top:calc(100% + 6px);right:0;min-width:194px;max-width:min(255px,90vw);box-shadow:var(--shadow);background:white;border:1px solid var(--line);border-radius:9px;padding:5px;z-index:8}
+.wb-pop.wb-versionpop{min-width:224px}
+.wb-pop h3{padding:5px 7px;color:var(--quiet);font-size:11px}
+.wb-pop button{display:flex;align-items:center;gap:7px;text-align:left;width:100%;min-height:33px;padding:5px 7px;border-radius:5px;font-size:12px;white-space:nowrap}
+.wb-pop button:hover:not(:disabled),.wb-pop button[aria-current]{background:var(--tint);color:#084aa9}
+.wb-pop button:disabled{color:var(--quiet)}
+.wb-pop .cap{margin-left:auto;color:var(--quiet);font-size:10px}
+.wb-tabs{display:flex;align-items:stretch;gap:12px}
+.wb-tab{display:inline-flex;align-items:center;gap:4px;min-height:35px;border-bottom:2px solid transparent;padding:0 1px;font-weight:650;font-size:13px;white-space:nowrap;color:var(--muted)}
+.wb-tab .wb-icon{width:15px;height:15px}
+.wb-tab[aria-selected=true]{border-color:var(--blue);color:#0a5dd8}.wb-tab:hover{color:var(--blue)}
+.wb-status{padding-bottom:5px;gap:4px}
+.wb-badge{border-radius:5px;padding:3px 6px;color:#235d51;background:#e8f7f1;font-size:11px;white-space:nowrap}.wb-badge.warn{background:#fff2e5;color:#89430c}.wb-badge .wb-icon{width:13px;height:13px}
+.wb-mainview{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+.wb-toolbar{padding:7px 10px;justify-content:flex-end;background:#f7faff;border-bottom:1px solid #e7eef8;flex:none;min-height:46px;gap:4px}
+.wb-toolbar .wb-iconbutton{width:28px;height:29px}.wb-toolbar .wb-button{min-height:29px}
+.wb-zoomtag{width:39px;text-align:center;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.wb-stage{flex:1;min-height:0;min-width:0;background:#f1f5fb;padding:12px 12px 13px;overflow:auto}
+.wb-paper{margin:0 auto;max-width:1280px;background:white;box-shadow:0 2px 9px #1b356011;border:1px solid #dfe7f4;border-radius:5px;width:100%}
+.wb-paper svg,.wb-fullplot svg{width:100%;height:auto;display:block;border-radius:inherit}
+.wb-plot-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--quiet);font-size:11px;margin:7px auto 0;max-width:1280px}
+.wb-link{display:inline-flex;align-items:center;gap:4px;color:#0e56c0;text-align:left;font-size:12px;font-weight:650;padding:2px 4px;border-radius:5px}.wb-link:hover{background:#ebf3ff}
+.wb-link .wb-icon{width:14px;height:14px}
+.wb-footer{background:#fbfcff;justify-content:space-between;border-top:1px solid var(--line);min-height:53px;padding:7px 12px;border-radius:0 0 11px 11px;color:var(--quiet);font-size:11px;gap:9px}
+.wb-footer .primary{margin-left:auto}
+.wb-sheetview{min-height:0;overflow:auto;flex:1;padding:13px}
+.wb-codehead{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;margin-bottom:7px}
+.wb-sheetview h2,.wb-codehead h2{font-size:14px;font-weight:730;overflow-wrap:anywhere}
+.wb-help{color:var(--muted);font-size:12px}
+.wb-codebox{margin:11px 0;padding:11px;background:#172a45;border-radius:8px;color:#e9f2ff;font:12px/1.6 ui-monospace,monospace;overflow:auto}
+.wb-fold{margin-top:11px;border-top:1px solid var(--line);padding-top:7px}.wb-fold summary{cursor:pointer;font-weight:660;color:#1853a3;font-size:12px}
+.wb-source{padding:9px 10px;background:#eff5ff;border:1px solid #e1ebfb;border-radius:7px;font-size:12px;color:#284b7e;display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.wb-data-tabs{display:flex;gap:6px;margin-bottom:9px;flex-wrap:wrap}.wb-data-tabs .wb-button{min-height:30px}
+.wb-data-card{border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;margin-bottom:8px;overflow:auto}
+.wb-data-card h3{font-size:13px}
+.wb-data-grid{border-collapse:collapse;text-align:left;min-width:100%;font-size:11px;margin-top:7px}
+.wb-data-grid th,.wb-data-grid td{border-bottom:1px solid #e3eaf5;padding:5px 6px;white-space:nowrap}.wb-data-grid th{background:#f0f5fc}
+.wb-dialog{border:1px solid var(--line);border-radius:11px;padding:0;box-shadow:var(--shadow);width:min(465px,calc(100vw - 24px));max-height:85vh;color:var(--ink);background:white}
+.wb-dialog::backdrop{background:#16335461}
+.wb-dialog.wide{width:min(1180px,calc(100vw - 22px))}
+.wb-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-bottom:1px solid var(--line);gap:6px}.wb-dialog-head h2{font-size:16px}
+.wb-dialog-body{padding:13px;display:grid;gap:9px}.wb-dialog-body h3{font-size:13px}.wb-dialog-body p{font-size:12px;color:var(--muted)}
+.wb-dialog-body label{display:grid;gap:3px;font-size:12px;font-weight:650}.wb-dialog-body input{border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+.wb-dialog-body .wb-button{justify-self:end}.wb-fullplot{max-height:72vh;overflow:auto}
+.wb-toast{position:fixed;z-index:90;bottom:16px;left:50%;transform:translateX(-50%);border-radius:8px;background:#153052;color:white;padding:8px 12px;font-size:12px;box-shadow:var(--shadow);max-width:90vw;text-align:center}
+@media(min-width:1440px){.wb-shell{--wb-nav-w:260px}}
+@media(max-width:1150px){.wb-result-head{padding-inline:9px}.wb-actions .wb-button{padding-inline:6px}}
+@media(max-width:910px){.wb-header{padding-inline:10px}.wb-nav{padding-inline:8px}.wb-records{margin-left:10px;padding-left:7px}.wb-work{grid-template-columns:minmax(275px,var(--split,47%)) 10px minmax(250px,1fr)}.wb-splitter{width:10px}.wb-splitcol{width:10px}}
+@media(max-width:829px){.wb-shell{--wb-nav-w:137px}}
+@media(max-width:720px){
+ .wb-shell,.wb-shell.nav-collapsed{grid-template-columns:minmax(0,1fr);height:auto;min-height:calc(100vh - 51px)}
+ .wb-shell .wb-nav,.wb-shell.nav-collapsed .wb-nav{border-right:0;border-bottom:1px solid var(--line);padding:5px 10px;gap:5px}
+ .wb-navhead,.wb-shell.nav-collapsed .wb-navhead{justify-content:flex-start;gap:8px}
+ .wb-navhead h2,.wb-shell.nav-collapsed .wb-navhead h2{display:block;flex:none}
+ .wb-shell.nav-collapsed .wb-mobile-current{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#526c91;font-size:11px}
+ .wb-shell.nav-collapsed .wb-navtoggle{margin-left:auto}
+ .wb-shell.nav-collapsed .wb-navbody,.wb-navfoot{display:none}
+ .wb-navbody{display:grid;gap:4px;padding-bottom:4px}
+ .wb-project{min-height:38px;padding:5px 8px}
+ .wb-records{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px;margin:0 0 0 14px;padding-left:8px}
+ .wb-record{min-height:37px;padding:5px 8px;font-size:12px}
+ .wb-work,.wb-work.only-chat,.wb-work.only-plot{grid-template-columns:minmax(0,1fr);gap:7px;padding:6px}
+ .wb-work .wb-splitter,.wb-work .wb-splitcol,.wb-nav-resize{display:none}
+ .wb-work #legacyChat{min-height:520px;height:64vh}
+ .wb-result{min-height:390px}
+ .wb-brand-label small{display:none}
+ .wb-header{height:51px}
+ .wb-toolbar{justify-content:flex-start}
+}
+@media(max-width:380px){.wb-brand-label{font-size:12px}.wb-brand-mark{width:28px;height:28px}.wb-brand{gap:4px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<style>
+#lc-table-reference,#lc-table-inventory,#lc-table-inventory-dialog,#lc-table-preview-dialog{--tr-ink:#1c2b48;--tr-muted:#576987;--tr-blue:#2457d6;--tr-line:#dce5f4;--tr-tint:#edf3ff;color:var(--tr-ink)}
+#lc-table-reference [hidden],#lc-table-inventory [hidden]{display:none!important}
+#lc-table-reference button:focus-visible,#lc-table-inventory button:focus-visible,#lc-table-inventory-dialog button:focus-visible,#lc-table-preview-dialog button:focus-visible,.tr-picker input:focus-visible{outline:2px solid #3461da;outline-offset:2px}
+#legacyChat #lc-table-inventory .tr-inventory-trigger,#legacyChat #lc-table-reference .tr-trigger{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 6px;border-radius:5px;color:var(--tr-muted);font-size:11.5px;font-weight:650;white-space:nowrap}
+#legacyChat #lc-table-inventory .tr-inventory-trigger:hover,#legacyChat #lc-table-reference .tr-trigger:hover,#legacyChat #lc-table-reference .tr-trigger[aria-expanded=true]{background:var(--tr-tint);color:var(--tr-blue)}
+#lc-table-reference .tr-icon,#lc-table-inventory .tr-icon,#lc-table-inventory-dialog .tr-icon,#lc-table-preview-dialog .tr-icon{width:15px;height:15px;flex:none;vertical-align:-3px}
+#lc-table-reference .tr-actions{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+#lc-table-reference .tr-count{margin-inline-start:1px;border-radius:9px;background:#edf2ff;color:#2b56c4;padding:1px 5px;font:700 10px/1.4 system-ui,sans-serif}
+#lc-table-reference .tr-chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:3px 0}
+#lc-table-reference .tr-chip{min-width:0;max-width:100%;display:inline-flex;align-items:center;background:var(--tr-tint);border:1px solid #e0e9fd;border-radius:5px;color:#294680}
+#legacyChat #lc-table-reference .tr-chip button{display:inline-flex;align-items:center;gap:4px;padding:3px 5px;min-height:23px;font-size:11px;color:#294680;border-radius:4px;min-width:0}
+#legacyChat #lc-table-reference .tr-chip button:hover{background:#dce8ff;color:#1844bb}
+#lc-table-reference .tr-chip .tr-filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lc-table-reference .tr-chip svg{width:12px;height:12px}
+#lc-table-reference .tr-picker{position:absolute;bottom:calc(100% - 2px);left:clamp(10px,3.5%,22px);width:min(430px,calc(100% - 25px));z-index:42;background:#fff;border:1px solid #d6e1f3;border-radius:10px;overflow:hidden;box-shadow:0 14px 36px #182e532e}
+#lc-table-reference .tr-picker-head{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:8px 10px 5px}
+#lc-table-reference .tr-picker-head h3,#lc-table-inventory-dialog h2,#lc-table-preview-dialog h2{font-weight:750;font-size:14px;line-height:1.35;margin:0;color:#1c2b48;overflow-wrap:anywhere}
+#lc-table-reference .tr-picker-head p,#lc-table-inventory-dialog p,#lc-table-preview-dialog p{margin:2px 0 0;color:#5a6b86;font-size:11.5px;line-height:1.55}
+#lc-table-reference .tr-search-wrap{padding:1px 10px 6px}
+#lc-table-reference .tr-search{display:block;width:100%;min-height:32px;padding:4px 8px;border:1px solid #d9e3f4;border-radius:6px;background:#f9fbff;color:#253858;font:inherit;font-size:12px}
+#lc-table-reference .tr-options{max-height:min(235px,34vh);overflow:auto;overscroll-behavior:contain;padding:0 5px;scrollbar-width:thin}
+#lc-table-reference .tr-row,#lc-table-inventory-dialog .tr-row{display:flex;align-items:center;gap:7px;padding:3px 4px;min-height:41px;border-radius:6px;border-bottom:1px solid #eff2f8}
+#lc-table-reference .tr-row:hover,#lc-table-inventory-dialog .tr-row:hover{background:#f6f9ff}
+#lc-table-reference .tr-check,#lc-table-inventory-dialog .tr-check{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:3px;cursor:pointer}
+#lc-table-inventory-dialog .tr-check{cursor:default}
+#lc-table-reference .tr-check input{accent-color:#2457d6;flex:none;width:16px;height:16px;margin:0}
+.tr-row .tr-file-summary{display:flex;flex-direction:column;min-width:0}
+.tr-row .tr-file-summary strong{font-size:11.5px;line-height:1.4;color:#233857;overflow-wrap:anywhere}
+.tr-row .tr-file-summary small{font-size:10.5px;color:#5d718a;white-space:normal}
+#lc-table-reference mark{background:#dce8ff;color:#1644bd;border-radius:2px}
+#lc-table-reference .tr-picker-foot,#lc-table-inventory-dialog .tr-dialog-foot,#lc-table-preview-dialog .tr-dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;border-top:1px solid #e2e9f5;color:#5b6f8a;font-size:11px}
+#lc-table-reference .tr-empty{padding:13px 9px;font-size:12px;color:#596d86}
+#legacyChat #lc-table-reference .tr-button,#lc-table-inventory-dialog .tr-button,#lc-table-preview-dialog .tr-button{font:inherit;font-size:11.5px;font-weight:650;line-height:1.2;min-height:27px;display:inline-flex;align-items:center;justify-content:center;padding:4px 7px;border-radius:5px;border:1px solid transparent;background:#fff;color:#3156a9;white-space:nowrap;cursor:pointer}
+#legacyChat #lc-table-reference .tr-button:hover,#lc-table-inventory-dialog .tr-button:hover,#lc-table-preview-dialog .tr-button:hover{background:#edf3ff;color:#1844bb}
+#legacyChat #lc-table-reference .tr-button.tr-primary,#lc-table-inventory-dialog .tr-button.tr-primary,#lc-table-preview-dialog .tr-button.tr-primary{background:#2859d8;color:#fff;border-color:#2859d8}
+#legacyChat #lc-table-reference .tr-button.tr-primary:hover,#lc-table-inventory-dialog .tr-button.tr-primary:hover,#lc-table-preview-dialog .tr-button.tr-primary:hover{background:#1b47bf}
+#lc-table-reference .tr-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#lc-table-inventory-dialog,#lc-table-preview-dialog{font:inherit;padding:0;border:1px solid #dce5f4;border-radius:12px;background:#fff;width:min(560px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow:auto;box-shadow:0 18px 50px #14254b35}
+#lc-table-preview-dialog{width:min(740px,calc(100vw - 28px))}
+#lc-table-inventory-dialog::backdrop,#lc-table-preview-dialog::backdrop{background:#14274759}
+#lc-table-inventory-dialog .tr-dialog-head,#lc-table-preview-dialog .tr-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid #e5ebf5}
+#lc-table-inventory-dialog .tr-dialog-head h2,#lc-table-preview-dialog .tr-dialog-head h2{font-size:15px}
+#lc-table-inventory-dialog .tr-dialog-body,#lc-table-preview-dialog .tr-dialog-body{padding:8px 14px 12px}
+#lc-table-preview-dialog .tr-tablewrap{border:1px solid #e1e9f5;border-radius:6px;overflow:auto;max-height:48vh;margin:4px 0 8px}
+#lc-table-preview-dialog table{border-collapse:collapse;width:100%;font-size:12px;color:#334866}
+#lc-table-preview-dialog th,#lc-table-preview-dialog td{min-width:72px;border-bottom:1px solid #e8edf5;padding:6px 8px;text-align:left;white-space:nowrap}
+#lc-table-preview-dialog th{position:sticky;top:0;background:#f0f4fb;font-weight:700}
+#lc-table-preview-dialog tbody tr:nth-child(even){background:#fafbfe}
+#lc-table-preview-dialog tr:last-child td{border-bottom:0}
+@media (max-width:500px){#lc-table-reference .tr-picker{width:calc(100% - 20px)} #lc-table-reference .tr-options{max-height:28vh}}
+</style>
+<script>
+function initTableReferences(){
+  const projectAnchor=document.getElementById('lc-table-inventory');
+  const root=document.getElementById('lc-table-reference');
+  const textarea=document.getElementById('lc-draft');
+  if(!projectAnchor||!root||!textarea) return null;
+  if(root.tableReferenceAPI) return root.tableReferenceAPI;
+  const svg=(content)=>'<svg class="tr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+content+'</svg>';
+  const fileIcon=svg('<path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7m-7 4h7m-4-5v7"/>');
+  const folderIcon=svg('<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/>');
+  const tableIcon=svg('<rect x="3" y="4.5" width="18" height="15" rx="2.2"/><path d="M3 9.6h18M3 14.4h18M9.2 9.6v9.9"/>');
+  const caretIcon=svg('<path d="m6 9.5 6 6 6-6"/>');
+  const attachIcon=svg('<path d="M19.5 12 12 19.5a4.1 4.1 0 0 1-5.8-5.8l8.2-8.2a2.7 2.7 0 0 1 3.8 3.8l-8.1 8.1a1.2 1.2 0 0 1-1.7-1.7l7.2-7.2"/>');
+  const closeIcon=svg('<path d="m6 6 12 12M18 6 6 18"/>');
+  const uploadIcon=svg('<path d="M12 16V4m-4 4 4-4 4 4M4 15v5h16v-5"/>');
+  const demos=[
+    {id:'enrichment',name:'表.xlsx',size:'10.4 KB',dims:'22 行 × 5 列',headers:['Term','Category','DEG','Total','Pvalue'],rows:[['sperm flagellum','CC','19','25','0.00002'],['9+2 motile cilium','CC','15','20','0.00007'],['microtubule motor activity','MF','14','21','0.00013'],['male gamete generation','BP','23','36','0.00021'],['gamete generation','BP','38','62','0.00028'],['sexual reproduction','BP','30','50','0.00033'],['helicase activity','MF','11','20','0.00062'],['microtubule cytoskeleton','CC','16','34','0.00146']]},
+    {id:'diff',name:'differential_expression.csv',size:'1.2 MB',dims:'18,532 行 × 4 列',headers:['feature_id','log2FoldChange','pvalue','padj'],rows:[['Feature_01','1.72','0.000032','0.0011'],['Feature_02','−1.38','0.0012','0.014'],['Feature_03','0.42','0.081','0.29'],['Feature_04','−0.37','0.24','0.58']]},
+    {id:'groups',name:'sample_groups.xlsx',size:'8.4 KB',dims:'12 行 × 3 列',headers:['Sample','Group','Replicate'],rows:[['S01','A','1'],['S02','A','2'],['S03','A','3'],['S04','B','1'],['S05','B','2'],['S06','B','3'],['S07','A','4'],['S08','B','4']]},
+    {id:'annotation',name:'GO_annotation.tsv',size:'268 KB',dims:'3,260 行 × 3 列',headers:['feature_id','GO_ID','Aspect'],rows:[['Feature_01','GO:0008150','BP'],['Feature_02','GO:0003674','MF'],['Feature_03','GO:0005575','CC'],['Feature_04','GO:0009987','BP']]},
+    {id:'kegg',name:'KEGG_enrichment.xlsx',size:'19.2 KB',dims:'86 行 × 4 列',headers:['Pathway','Hits','Background','Adjusted p-value'],rows:[['Metabolic pathways','18','84','0.0030'],['Ribosome','9','43','0.0043'],['Cell cycle','14','89','0.0080'],['RNA transport','11','66','0.0120']]}
+  ];
+  const files=demos.slice();
+  let selected=new Set(['enrichment']), pending=null, from=null, mentionAt=-1, localID=0, activePreview=0;
+  function make(tag, cls, str){
+    const el=document.createElement(tag);
+    if(cls) el.className=cls;
+    if(str!==undefined) el.textContent=str;
+    return el;
+  }
+  const button=(title, cls='tr-button')=>{const b=make('button',cls,title);b.type='button';return b;};
+  const appendIcon=(el, icon)=>el.insertAdjacentHTML('afterbegin',icon);
+  const focus=(el)=>{if(el&&el.isConnected)el.focus({preventScroll:true});};
+  const labelBold=(container, name, needle)=>{
+    const strong=make('strong');
+    const i=needle?name.toLocaleLowerCase().indexOf(needle):-1;
+    if(i<0) strong.textContent=name;
+    else strong.append(name.slice(0,i),make('mark','',name.slice(i,i+needle.length)),name.slice(i+needle.length));
+    container.append(strong);
+  };
+  const inventoryButton=button('','tr-inventory-trigger');
+  const inventoryText=make('span');
+  appendIcon(inventoryButton,folderIcon);
+  inventoryButton.append(inventoryText);
+  inventoryButton.setAttribute('aria-haspopup','dialog');
+  inventoryButton.setAttribute('aria-controls','lc-table-inventory-dialog');
+  projectAnchor.append(inventoryButton);
+  const chips=make('div','tr-chips'); chips.setAttribute('aria-label','本次引用的表格');
+  const actions=make('div','tr-actions');
+  const openButton=button('','tr-trigger');
+  appendIcon(openButton,tableIcon);
+  openButton.append('引用表格');
+  const count=make('span','tr-count','1'); openButton.append(count);
+  const openCaret=make('span','tr-caret');openCaret.innerHTML=caretIcon;openButton.append(openCaret);
+  openButton.setAttribute('aria-expanded','false');
+  openButton.setAttribute('aria-controls','lc-tr-picker');
+  const upload=button('','tr-trigger tr-upload'); appendIcon(upload,uploadIcon); upload.append('上传表格');
+  upload.title='添加本地表格，并用于本次绘图';
+  const fileInput=make('input'); fileInput.type='file'; fileInput.accept='.xlsx,.xls,.csv,.tsv'; fileInput.multiple=true; fileInput.hidden=true;
+  const live=make('span','tr-sr');live.setAttribute('role','status');
+  const picker=make('section','tr-picker');picker.id='lc-tr-picker';picker.hidden=true;picker.setAttribute('aria-labelledby','lc-tr-picker-title');
+  const pickHeader=make('div','tr-picker-head');
+  const pickText=make('div');
+  const pickTitle=make('h3','','引用项目表格');pickTitle.id='lc-tr-picker-title';
+  pickText.append(pickTitle,make('p','','选择本次绘图使用的表格，可多选。'));
+  const pickDismiss=button();appendIcon(pickDismiss,closeIcon);pickDismiss.setAttribute('aria-label','取消选择并关闭');
+  pickHeader.append(pickText,pickDismiss);
+  const searchWrap=make('div','tr-search-wrap');
+  const filter=make('input','tr-search');filter.type='search';filter.placeholder='搜索表格名称';filter.setAttribute('aria-label','搜索表格名称');
+  searchWrap.append(filter);
+  const results=make('div','tr-options');
+  const pickFoot=make('div','tr-picker-foot');
+  const chosen=make('span');chosen.setAttribute('aria-live','polite');
+  const footControls=make('div','tr-actions'); const pickCancel=button('取消');const pickApply=button('确认引用','tr-button tr-primary');footControls.append(pickCancel,pickApply);
+  pickFoot.append(chosen,footControls);
+  picker.append(pickHeader,searchWrap,results,pickFoot);
+  actions.append(openButton,upload,fileInput);
+  root.append(chips,actions,picker,live);
+  function modal(id,title,footLabel){
+    const dialog=make('dialog');dialog.id=id;dialog.setAttribute('aria-labelledby',id+'-title');
+    const head=make('div','tr-dialog-head'), text=make('div'), heading=make('h2','',title), subtitle=make('p');
+    heading.id=id+'-title';text.append(heading,subtitle);
+    const x=button();appendIcon(x,closeIcon);x.setAttribute('aria-label','关闭'+footLabel);head.append(text,x);
+    const body=make('div','tr-dialog-body');
+    const foot=make('div','tr-dialog-foot'), note=make('span'), close=button('关闭','tr-button tr-primary');
+    foot.append(note,close);dialog.append(head,body,foot);document.body.append(dialog);
+    let origin;
+    function show(el){if(!dialog.open){origin=el;dialog.showModal();focus(x);}}
+    for(const b of [x,close])b.addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('close',()=>focus(origin));
+    return{dialog,heading,subtitle,body,note,show};
+  }
+  const inventory=modal('lc-table-inventory-dialog','项目表格','项目表格');
+  inventory.note.textContent='使用输入区的「引用表格」选择本次绘图的文件。';
+  const preview=modal('lc-table-preview-dialog','表格预览','预览');
+  preview.note.textContent='文件内容仅在当前页面预览。';
+  function bytesLabel(bytes){
+    if(bytes<1024)return bytes+' B';
+    if(bytes<1024*1024)return (bytes/1024).toFixed(1)+' KB';
+    return (bytes/(1024*1024)).toFixed(1)+' MB';
+  }
+  function parseDelimited(raw,delim){
+    const rows=[];let row=[],cell='',quoted=false;
+    for(let i=0;i<raw.length&&rows.length<9;i++){
+      const ch=raw[i];
+      if(quoted){
+        if(ch==='"'){if(raw[i+1]==='"'){if(cell.length<500)cell+='"';i++;}else quoted=false;}
+        else if(cell.length<500)cell+=ch;
+      }else if(ch==='"'&&!cell)quoted=true;
+      else if(ch===delim){if(row.length<20)row.push(cell);cell='';}
+      else if(ch==='\n'||ch==='\r'){
+        if(ch==='\r'&&raw[i+1]==='\n')i++;
+        if(row.length<20)row.push(cell);
+        if(row.some(Boolean))rows.push(row);
+        row=[];cell='';
+      }else if(cell.length<500)cell+=ch;
+    }
+    if(rows.length<9&&!quoted&&(row.length||cell)){
+      if(row.length<20)row.push(cell);
+      if(row.some(Boolean))rows.push(row);
+    }
+    return rows;
+  }
+  async function firstXlsxSheet(file){
+    const limit=8*1024*1024;
+    const decoder=new TextDecoder('utf-8');
+    const read=(offset,length)=>file.slice(offset,offset+length).arrayBuffer();
+    const view=buffer=>new DataView(buffer);
+    const uint16=(buffer,offset)=>buffer.getUint16(offset,true);
+    const uint32=(buffer,offset)=>buffer.getUint32(offset,true);
+    const elements=(doc,name)=>Array.from(doc.getElementsByTagNameNS('*',name));
+    const children=(el,name)=>Array.from(el.children).filter(node=>node.localName===name);
+    const bounds=()=>{throw new Error('该工作表超出原型的本地预览大小限制。可另存为 CSV 或 TSV 后预览。');};
+    const invalid=()=>{throw new Error('未能解析该 Excel 文件。文件可能损坏、加密或格式不受支持。');};
+    const tailSize=Math.min(file.size,65557);
+    const tail=view(await read(file.size-tailSize,tailSize));
+    let end=-1;
+    for(let i=tail.byteLength-22;i>=0;--i){
+      if(uint32(tail,i)===0x06054b50&&i+22+uint16(tail,i+20)===tail.byteLength){end=i;break;}
+    }
+    if(end<0||uint16(tail,end+4)!==0||uint16(tail,end+6)!==0)invalid();
+    const entryCount=uint16(tail,end+10), directorySize=uint32(tail,end+12), directoryOffset=uint32(tail,end+16);
+    if(entryCount>8192||directorySize>limit)bounds();
+    if(directoryOffset+directorySize>file.size-tailSize+end)invalid();
+    const directory=view(await read(directoryOffset,directorySize));const entries=new Map();
+    for(let i=0,offset=0;i<entryCount;i++){
+      if(offset+46>directory.byteLength||uint32(directory,offset)!==0x02014b50)invalid();
+      const nameLen=uint16(directory,offset+28), next=offset+46+nameLen+uint16(directory,offset+30)+uint16(directory,offset+32);
+      if(next>directory.byteLength)invalid();
+      const name=decoder.decode(new Uint8Array(directory.buffer,offset+46,nameLen));
+      if(name.startsWith('xl/'))entries.set(name,{flags:uint16(directory,offset+8),method:uint16(directory,offset+10),size:uint32(directory,offset+20),expanded:uint32(directory,offset+24),offset:uint32(directory,offset+42)});
+      offset=next;
+    }
+    async function xml(path, max=limit){
+      const entry=entries.get(path);
+      if(!entry||entry.flags&1||entry.offset+30>directoryOffset||![0,8].includes(entry.method))invalid();
+      if(entry.size>limit||entry.expanded>max)bounds();
+      const head=view(await read(entry.offset,30));
+      if(uint32(head,0)!==0x04034b50)invalid();
+      const start=entry.offset+30+uint16(head,26)+uint16(head,28);
+      if(start+entry.size>directoryOffset)invalid();
+      let result;
+      if(entry.method===0){
+        if(entry.size>max)bounds();
+        result=decoder.decode(await read(start,entry.size));
+      }else{
+        let decompressor;
+        try{decompressor=new DecompressionStream('deflate-raw');}
+        catch{throw new Error('此浏览器不支持本地 Excel 解压预览。可改用新版 Chrome，或另存为 CSV 后预览。');}
+        const reader=file.slice(start,start+entry.size).stream().pipeThrough(decompressor).getReader();
+        let count=0;const chunks=[];
+        try{
+          for(;;){
+            const item=await reader.read();if(item.done)break;
+            count+=item.value.byteLength;
+            if(count>max||count>entry.expanded){await reader.cancel();bounds();}
+            chunks.push(decoder.decode(item.value,{stream:true}));
+          }
+          if(count!==entry.expanded)invalid();
+          result=chunks.join('')+decoder.decode();
+        }finally{reader.releaseLock();}
+      }
+      if(/<!DOCTYPE|<!ENTITY/i.test(result))invalid();
+      const doc=new DOMParser().parseFromString(result,'application/xml');
+      if(elements(doc,'parsererror').length)invalid();
+      return doc;
+    }
+    function relationPath(target){
+      if(!target||/^[a-z]+:|\\|[?#]/i.test(target))invalid();
+      const parts=(target[0]==='/'?target.slice(1):'xl/'+target).split('/');
+      const resolved=[];
+      for(const p of parts){if(p==='..')resolved.pop();else if(p&&p!=='.')resolved.push(p);}
+      return resolved.join('/');
+    }
+    const [workbook,relations]=await Promise.all([xml('xl/workbook.xml',512*1024),xml('xl/_rels/workbook.xml.rels',512*1024)]);
+    const sheet=elements(workbook,'sheet')[0];
+    if(!sheet)return {headers:[],rows:[],name:'工作表'};
+    const id=Array.from(sheet.attributes).find(a=>a.localName==='id')?.value;
+    const links=elements(relations,'Relationship');
+    const link=links.find(r=>r.getAttribute('Id')===id&&r.getAttribute('TargetMode')!=='External'&&r.getAttribute('Type')?.endsWith('/worksheet'));
+    if(!link)invalid();
+    const path=relationPath(link.getAttribute('Target'));
+    const sharedLink=links.find(r=>r.getAttribute('TargetMode')!=='External'&&r.getAttribute('Type')?.endsWith('/sharedStrings'));
+    const sharedPath=sharedLink?relationPath(sharedLink.getAttribute('Target')):'xl/sharedStrings.xml';
+    const doc=await xml(path);
+    const rowElements=elements(doc,'row').slice(0,200);
+    const rows=[];let maxWidth=0;let strings;
+    function textParts(cell){return elements(cell,'t').map(n=>n.textContent).join('').slice(0,500);}
+    for(const row of rowElements){
+      const values=Array(20).fill('');let col=0;
+      for(const cell of children(row,'c')){
+        const column=/^[A-Z]+/i.exec(cell.getAttribute('r')||'');
+        if(column)col=Array.from(column[0].toUpperCase()).reduce((acc,c)=>acc*26+c.charCodeAt(0)-64,0)-1;
+        if(col>=0&&col<20){
+          const type=cell.getAttribute('t');
+          const value=children(cell,'v')[0]?.textContent||'';
+          if(type==='s'&&value!==''){
+            if(!strings){
+              if(!entries.has(sharedPath))invalid();
+              strings=elements(await xml(sharedPath),'si');
+            }
+            values[col]=strings[Number(value)]?textParts(strings[Number(value)]):'';
+          }else if(type==='inlineStr')values[col]=textParts(cell);
+          else if(type==='b')values[col]=value==='1'?'TRUE':value==='0'?'FALSE':value;
+          else values[col]=value.slice(0,500);
+          if(values[col]!=='')maxWidth=Math.max(maxWidth,col+1);
+        }
+        col++;
+      }
+      if(values.some(v=>v!==''))rows.push(values);
+      if(rows.length>=9)break;
+    }
+    const headers=(rows.shift()||[]).slice(0,maxWidth);
+    return {headers,rows,name:(sheet.getAttribute('name')||'工作表').slice(0,60)};
+  }
+  function renderPreview(headers,rows,note){
+    preview.body.replaceChildren();
+    if(headers.length){
+      const scroller=make('div','tr-tablewrap');scroller.tabIndex=0;scroller.setAttribute('aria-label','表格预览数据');
+      const table=make('table'),head=make('thead'),row=make('tr');
+      for(const [i,h] of headers.entries()){const col=make('th','',h||('列 '+(i+1)));col.scope='col';row.append(col);}
+      head.append(row);table.append(head);
+      const body=make('tbody');
+      for(const values of rows.slice(0,8)){const tr=make('tr');for(let i=0;i<headers.length;i++)tr.append(make('td','',values[i]??''));body.append(tr);}
+      table.append(body);scroller.append(table);preview.body.append(scroller);
+    }
+    preview.body.append(make('p','',note));
+  }
+  async function showPreview(file,origin){
+    if(!file)return false;
+    const ticket=++activePreview;
+    preview.heading.textContent=file.name;
+    preview.subtitle.textContent=file.dims+' · '+file.size;
+    preview.show(origin);
+    if(!file.local){renderPreview(file.headers,file.rows,'示意数据 · 最多展示前 8 行。');return true;}
+    if(/\.xls$/i.test(file.name)){renderPreview([],[],'旧版 XLS 仅显示文件信息。可另存为 XLSX、CSV 或 TSV 后预览。');return true;}
+    renderPreview([],[],'正在读取本地文件…');
+    try{
+      if(/\.xlsx$/i.test(file.name)){
+        const result=await firstXlsxSheet(file.local);
+        if(ticket!==activePreview||!preview.dialog.open)return false;
+        preview.subtitle.textContent='首个工作表：'+result.name+' · '+file.size;
+        renderPreview(result.headers,result.rows,result.headers.length?'本地 Excel · 展示首个工作表的前 '+result.rows.length+' 个数据行（最多 20 列；不计算公式）。':'首个工作表没有可预览的数据。');
+        return true;
+      }
+      const text=(await file.local.slice(0,256*1024).text()).replace(/^\uFEFF/,'');
+      if(ticket!==activePreview||!preview.dialog.open)return false;
+      const rows=parseDelimited(text,/\.tsv$/i.test(file.name)?'\t':',');
+      const headers=rows.shift()||[];
+      if(headers.length)preview.subtitle.textContent='预览 '+headers.length+' 列 · '+file.size;
+      renderPreview(headers,rows,headers.length?'本地文件 · 预览前 '+rows.length+' 行，最多 20 列。':'这个文件没有可预览的数据。');
+    }catch(error){
+      const message=error?.message||'';
+      if(ticket===activePreview&&preview.dialog.open)renderPreview([],[],/^[\u4e00-\u9fff]/.test(message)?message:'未能读取文件。可另存为 CSV 或 TSV 后重试。');
+    }
+    return true;
+  }
+  function fileRow(file,inPicker,needle){
+    const item=make('div','tr-row');
+    const row=make(inPicker?'label':'div','tr-check');
+    if(inPicker){
+      const check=make('input');check.type='checkbox';check.checked=pending.has(file.id);check.setAttribute('aria-label','引用 '+file.name);
+      check.addEventListener('change',()=>{if(check.checked)pending.add(file.id);else pending.delete(file.id);refreshPending();});
+      row.append(check);
+    }else appendIcon(row,fileIcon);
+    const summary=make('span','tr-file-summary');
+    labelBold(summary,file.name,needle);
+    summary.append(make('small','',file.dims+' · '+file.size));
+    row.append(summary);
+    const inspect=button('预览');inspect.setAttribute('aria-label','预览 '+file.name);
+    inspect.addEventListener('click',()=>showPreview(file,inspect));
+    item.append(row,inspect);
+    return item;
+  }
+  function refreshPending(){chosen.textContent='已选 '+pending.size+' 张';}
+  function renderOptions(){
+    const needle=filter.value.trim().toLocaleLowerCase();
+    const matches=files.filter(f=>f.name.toLocaleLowerCase().includes(needle));
+    results.replaceChildren(...matches.map(f=>fileRow(f,true,needle)));
+    if(!matches.length)results.append(make('p','tr-empty','没有匹配的表格，试试其他关键词。'));
+    refreshPending();
+  }
+  function announce(text){live.textContent=text;}
+  function refreshSelected(){
+    inventoryText.textContent='项目表格 · '+files.length+' 张';
+    count.textContent=selected.size;
+    chips.replaceChildren();
+    chips.hidden=!selected.size;
+    for(const file of files.filter(f=>selected.has(f.id))){
+      const chip=make('span','tr-chip');
+      const title=button('','');appendIcon(title,tableIcon);title.append(make('span','tr-filename',file.name));
+      title.setAttribute('aria-label','预览 '+file.name);title.title=file.name;title.addEventListener('click',()=>showPreview(file,title));
+      const remove=button('','');appendIcon(remove,closeIcon);remove.setAttribute('aria-label','移除引用 '+file.name);remove.title='移除引用';
+      remove.addEventListener('click',()=>{selected.delete(file.id);if(pending){pending.delete(file.id);renderOptions();}refreshSelected();focus(openButton);announce('已移除 '+file.name+' 的引用。');});
+      chip.append(title,remove);chips.append(chip);
+    }
+    const names=files.filter(f=>selected.has(f.id)).map(f=>f.name);
+    textarea.dispatchEvent(new CustomEvent('table-references-change',{bubbles:true,detail:{names}}));
+  }
+  function openPicker(origin,at=-1){
+    if(!picker.hidden)return;
+    from=origin;mentionAt=at;pending=new Set(selected);filter.value='';
+    picker.hidden=false;openButton.setAttribute('aria-expanded','true');renderOptions();focus(filter);
+  }
+  function closePicker(commit,restore=true){
+    if(picker.hidden)return;
+    const origin=from, at=mentionAt;
+    if(commit){
+      selected=pending;
+      if(at>=0&&textarea.value[at]==='@')textarea.setRangeText('',at,at+1,'end');
+      refreshSelected();announce('已确认引用 '+selected.size+' 张表格。');
+    }
+    pending=null;picker.hidden=true;openButton.setAttribute('aria-expanded','false');from=null;mentionAt=-1;
+    if(restore)focus(origin||openButton);
+  }
+  pickDismiss.addEventListener('click',()=>closePicker(false));
+  pickCancel.addEventListener('click',()=>closePicker(false));
+  pickApply.addEventListener('click',()=>closePicker(true));
+  openButton.addEventListener('click',()=>{if(picker.hidden)openPicker(openButton);else closePicker(false,true);});
+  filter.addEventListener('input',renderOptions);
+  picker.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePicker(false);}
+    else if(e.key==='ArrowDown'&&e.target===filter){const first=results.querySelector('input');if(first){e.preventDefault();focus(first);}}
+  });
+  function onDraftInput(e){
+    if(e.isComposing||!picker.hidden)return;
+    const at=textarea.selectionStart-1;
+    if(at>=0&&textarea.value[at]==='@')openPicker(textarea,at);
+  }
+  textarea.addEventListener('input',onDraftInput);
+  textarea.addEventListener('compositionend',onDraftInput);
+  document.addEventListener('pointerdown',e=>{
+    if(!picker.hidden&&!picker.contains(e.target)&&!root.contains(e.target)&&e.target!==textarea&&!preview.dialog.open&&!inventory.dialog.open)closePicker(false,false);
+  });
+  inventoryButton.addEventListener('click',()=>{
+    inventory.subtitle.textContent='此项目共 '+files.length+' 张表格';
+    inventory.body.replaceChildren(...files.map(f=>fileRow(f,false,'')));
+    inventory.show(inventoryButton);
+  });
+  upload.addEventListener('click',()=>fileInput.click());
+  fileInput.addEventListener('change',()=>{
+    const picked=Array.from(fileInput.files||[]);let added=0,retained=0,rejected=0;
+    if(!picked.length)return;
+    if(!picker.hidden)closePicker(false,false);
+    for(const local of picked){
+      if(!/\.(xlsx|xls|csv|tsv)$/i.test(local.name)){rejected++;continue;}
+      const exists=files.find(f=>f.local&&f.name===local.name&&f.local.size===local.size&&f.local.lastModified===local.lastModified);
+      if(exists){selected.add(exists.id);retained++;continue;}
+      const file={id:'local-'+(++localID),name:local.name,size:bytesLabel(local.size),dims:'本地文件',local};
+      files.push(file);selected.add(file.id);added++;
+    }
+    fileInput.value='';refreshSelected();focus(upload);
+    announce([added?'已添加并引用 '+added+' 张本地表格。':'',retained?'已重新引用 '+retained+' 张。':'',rejected?'仅支持 CSV、TSV、XLS、XLSX。':''].filter(Boolean).join(' '));
+  });
+  refreshSelected();
+  root.tableReferenceAPI={
+    getSelected:()=>files.filter(f=>selected.has(f.id)).map(f=>f.name),
+    openPreview:(name,trigger)=>showPreview(files.find(f=>f.name===name||(name==='GO_enrichment.xlsx'&&f.id==='enrichment')),trigger||document.activeElement),
+    clearSelection:()=>{selected.clear();if(pending){pending.clear();renderOptions();}refreshSelected();}
+  };
+  return root.tableReferenceAPI;
+}
+</script>
+
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-mark" viewBox="0 0 24 24"><path d="M4 18.6h16M6 15.5v-3m4 3V9.4m4 6.1V7m4 8.5V4.5"/><path d="m5.5 10 4-3 3.7.4 4.2-3"/></symbol>
+<symbol id="i-side" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m11 6-6 6 6 6m-6-6h14"/></symbol>
+<symbol id="i-fig" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15v2m5-5v5m5-9v9"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 7v5h5m4-5v5l3 2"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+<symbol id="i-focus" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14"/></symbol>
+<symbol id="i-layout-grow" viewBox="0 0 24 24"><path d="M10 5H5v14h5m4-14h5v14h-5M8 12h8M10 9l-3 3 3 3m4-6 3 3-3 3"/></symbol>
+<symbol id="i-layout-restore" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></symbol>
+<symbol id="i-result-open" viewBox="0 0 24 24"><path d="M14 5h5a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-5M4 12h11m-4-4 4 4-4 4"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.2 4.8a2 2 0 0 1 3.6 0l7 13.4a1.4 1.4 0 0 1-1.2 2H4.4a1.4 1.4 0 0 1-1.2-2Z"/><path d="M12 9v4m0 3h.01"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7l-1.6 1.6m2.5 5.2a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.6-1.6"/></symbol>
+<symbol id="i-adjust" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="white"/><circle cx="15" cy="17" r="2" fill="white"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5m-11 5v-5h5m-4.1-2.8A7.5 7.5 0 0 1 17.5 6L20 9M4 15l2.5 3A7.5 7.5 0 0 0 19 14.8"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+</defs>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-panel-close" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m7-11-3 3 3 3"/></symbol>
+<symbol id="i-panel-open" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-11 3 3-3 3"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.2a7.9 7.9 0 0 1-8.2 7.8 9 9 0 0 1-2.8-.5L5 20l1-3.7A7.4 7.4 0 0 1 4 11.2a8 8 0 0 1 16 0Z"/><path d="M8.5 11.2h7"/></symbol>
+<symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 5v14h16M7 7h12M7 11h9m-9 4h6"/></symbol>
+<symbol id="i-scatter" viewBox="0 0 24 24"><path d="M4 5v14h16"/><circle cx="8" cy="9" r="1"/><circle cx="11" cy="15" r="1"/><circle cx="16" cy="13" r="1"/><circle cx="19" cy="7" r="1"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2"/><path d="M7.6 17a5.1 5.1 0 0 1 8.8 0"/></symbol>
+</defs></svg>
+<header class="wb-header">
+ <div class="wb-brand"><span class="wb-brand-mark" data-wb-icon="mark"></span><div class="wb-brand-label">科研绘图工作台<small>AI RESEARCH PLOT</small></div></div>
+</header>
+<div class="wb-shell" id="shell">
+ <aside class="wb-nav" id="projectSidebar" aria-labelledby="projectHeading">
+  <div class="wb-navhead">
+   <h2 id="projectHeading">项目管理</h2>
+   <span class="wb-mobile-current" id="mobileCurrent">· 富集柱状图</span>
+   <button type="button" class="wb-iconbutton wb-navtoggle" id="toggleProjects" data-wb-act="projects" data-wb-icon="panel-close" title="折叠项目侧栏" aria-label="折叠项目侧栏" aria-controls="projectNavigation" aria-expanded="true"></button>
+  </div>
+  <nav class="wb-navbody" id="projectNavigation" aria-label="项目记录">
+   <button type="button" class="wb-project" id="projectTree" data-wb-act="projecttree" aria-label="绘图项目" title="绘图项目" aria-expanded="true" aria-controls="records"><span data-wb-icon="folder"></span><span class="wb-nav-label">绘图</span><span class="wb-nav-arrow" data-wb-icon="down"></span></button>
+   <div class="wb-records" id="records">
+    <button type="button" class="wb-record" id="recordRoot" data-wb-act="root" aria-current="page" aria-label="富集柱状图" title="富集柱状图"><span data-wb-icon="bars"></span><span class="wb-nav-label">富集柱状图</span></button>
+    <button type="button" class="wb-record" id="recordSource" data-wb-act="source" aria-label="火山图" title="火山图"><span data-wb-icon="scatter"></span><span class="wb-nav-label">火山图</span></button>
+    <button type="button" class="wb-record" data-wb-act="empty-record" aria-label="高级柱状图 · 暂无绘图版本" title="高级柱状图 · 暂无绘图版本" data-empty="true"><span data-wb-icon="fig"></span><span class="wb-nav-label">高级柱状图</span></button>
+    <button type="button" class="wb-record" data-wb-act="empty-record" aria-label="热图 · 暂无绘图版本" title="热图 · 暂无绘图版本" data-empty="true"><span data-wb-icon="table"></span><span class="wb-nav-label">热图</span></button>
+   </div>
+  </nav>
+  <div class="wb-navfoot" title="项目负责人"><span data-wb-icon="user"></span><span class="wb-nav-label">项目负责人</span></div>
+  <div class="wb-nav-resize" id="projectResizer" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="projectSidebar" aria-label="调整项目侧栏宽度" aria-valuemin="132" aria-valuenow="240" aria-valuemax="360" title="左右拖动调整宽度，双击恢复默认"></div>
+ </aside>
+ <main class="wb-work" id="workspace" aria-label="分析工作区">
+  <style>
+#legacyChat{--mid-blue:#2457d6;--mid-ink:#1c2b48;--mid-muted:#566782;--mid-line:#e4eaf3;--mid-tint:#edf3ff;--mid-page:#fff;container-type:inline-size;container-name:legacy-middle;display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;color:var(--mid-ink);background:var(--mid-page);font:inherit;position:relative;overflow:hidden}
+#legacyChat [hidden]{display:none!important}
+#legacyChat button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#legacyChat button:focus-visible,#legacyChat summary:focus-visible,#legacyChat textarea:focus-visible,#legacyChat input:focus-visible{outline:2px solid var(--mid-blue);outline-offset:2px}
+#legacyChat button:disabled{cursor:not-allowed}
+#legacyChat p,#legacyChat h2,#legacyChat h3{margin:0}
+#legacyChat svg.midIcon{width:15px;height:15px;display:inline-block;vertical-align:-3px;flex:none}
+#legacyChat .midHead{min-height:51px;flex:none;display:flex;align-items:stretch;justify-content:space-between;gap:8px;padding:0 16px;background:#fff;border-bottom:1px solid var(--mid-line)}
+#legacyChat .midTabs{display:flex;align-items:stretch;gap:24px}
+#legacyChat .midTab{font-size:14px;color:var(--mid-muted);font-weight:650;position:relative;white-space:nowrap;padding:0 2px;min-height:50px}
+#legacyChat .midTab[aria-selected=true]{color:var(--mid-blue)}
+#legacyChat .midTab[aria-selected=true]:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px 2px 0 0;background:var(--mid-blue)}
+#legacyChat .midTab:disabled{color:#76859a}
+#legacyChat .midTrack{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--mid-muted);white-space:nowrap}
+#legacyChat .midTrack b{font:700 10.5px/1.5 ui-monospace,monospace;border-radius:4px;color:#254cb7;background:#eaf1ff;padding:1px 5px}
+#legacyChat .midTrack a,#legacyChat .midTrack button,#legacyChat .midLink{color:var(--mid-blue);font-size:12px;font-weight:630}
+#legacyChat .midTrack button:hover,#legacyChat .midLink:hover{text-decoration:underline;text-underline-offset:3px}
+#legacyChat .midChatPane{display:flex;flex-direction:column;min-height:0;flex:1;position:relative}
+#legacyChat .midHistory{--outline-width:48px;display:grid;grid-template-columns:var(--outline-width) minmax(0,1fr);position:relative;flex:1;min-height:0}
+#legacyChat .midLog{padding:19px clamp(10px,3.2%,20px) 15px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#d9e1ef transparent;scrollbar-width:thin}
+/* Compact conversation ticks share one left edge and leave the transcript unobstructed. */
+#legacyChat .midOutline{z-index:3;position:relative;display:flex;flex-direction:column;justify-content:center;min-height:0;min-width:0;padding-block:12px}
+#legacyChat .midOutlineList{display:flex;flex-direction:column;width:100%;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d4deed transparent;padding:3px}
+#legacyChat .midOutlineTick{display:grid;align-items:center;justify-items:start;flex:none;width:100%;min-height:22px;padding-inline:6px;border-radius:5px}
+#legacyChat .midOutlineTick:focus-visible{outline-offset:-2px}
+#legacyChat .midOutlineTick::before{content:"";width:var(--tick-w,15px);height:3px;border-radius:2px;background:hsl(215 14% var(--tick-tone,64%));transition:width .12s ease,background .12s ease}
+#legacyChat .midOutlineTick[data-status="canceled"]::before{background:#a1abbb}
+#legacyChat .midOutlineTick:is(:hover,:focus-visible,[data-preview="true"])::before{width:min(28px,calc(var(--tick-w,15px) + 4px));background:#5274a4}
+#legacyChat .midOutlineTick[aria-current="location"]::before{width:32px;background:var(--mid-blue)}
+#legacyChat .midOutlinePreview{position:absolute;left:100%;top:var(--outline-top,8px);width:min(320px,calc(100cqi - var(--outline-width) - 14px));max-height:var(--outline-card-max,250px);overflow:auto;scrollbar-width:thin;z-index:5;display:grid;gap:6px;padding:12px 14px;border-radius:10px;border:1px solid #dce6f3;background:#fff;box-shadow:0 8px 24px #25395520,0 2px 6px #2539550c;font-size:12px;line-height:1.55}
+#legacyChat .midOutlinePreviewHead{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#legacyChat .midOutlinePreviewHead strong{font-size:11px;font-weight:650;color:var(--mid-muted)}
+#legacyChat .midOutlinePreviewStatus{font-size:11px;white-space:nowrap;background:#edf3ff;color:#2e539f;padding:1px 6px;border-radius:4px}
+#legacyChat .midOutlinePreviewTitle{font-size:14px;font-weight:700;color:var(--mid-ink);overflow-wrap:anywhere;-webkit-line-clamp:2;line-clamp:2}
+#legacyChat .midOutlinePreviewOutcome{font-size:12px;color:var(--mid-muted);overflow-wrap:anywhere;-webkit-line-clamp:3;line-clamp:3}
+#legacyChat .midOutlinePreviewTitle,#legacyChat .midOutlinePreviewOutcome{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+#legacyChat .midOutlinePreview button.midLink{display:inline-flex;align-items:center;gap:4px;font-size:12px;justify-self:start;padding-top:2px}
+#legacyChat [data-outline-turn]:focus{outline:2px solid #a1b7ed;outline-offset:3px;border-radius:7px}
+@media(pointer:coarse){#legacyChat .midOutlineTick{min-height:44px}}
+
+#legacyChat .midLogInner{display:grid;gap:19px;max-width:760px;margin:auto}
+#legacyChat .midTurn{min-width:0;display:grid;gap:9px;scroll-margin-top:12px}
+#legacyChat .midPrompt{justify-self:end;max-width:min(94%,430px);min-width:0;color:#253760;background:#f0f5ff;border:1px solid #e0e9fc;border-radius:12px 12px 3px 12px;padding:10px 11px;font-size:13px}
+#legacyChat .midPrompt p{overflow-wrap:anywhere}
+#legacyChat .midPromptMeta{display:flex;align-items:center;gap:7px;justify-content:flex-end;color:var(--mid-muted);font-size:10.5px;margin-top:5px;white-space:nowrap}
+#legacyChat .midPromptMeta button{height:23px;min-width:23px;color:#506685;border-radius:4px}
+#legacyChat .midPromptMeta button:hover{background:#e4edff;color:var(--mid-blue)}
+#legacyChat .midRefs{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:5px;color:var(--mid-muted);font-size:11px}
+#legacyChat .midRefs button,#legacyChat .midRefChip{display:inline-flex;gap:4px;align-items:center;padding:2px 6px;border-radius:5px;background:#eef3fa;color:#3c547c;font-size:11px}
+#legacyChat .midRefs button:hover{background:#e4edff;color:#2449ac}
+#legacyChat .midRun,#legacyChat .midExtra{border:1px solid var(--mid-line);border-radius:8px;color:var(--mid-muted);font-size:11.5px;background:#fbfcfe}
+#legacyChat .midRun summary,#legacyChat .midExtra summary{display:flex;align-items:center;gap:6px;list-style:none;cursor:pointer;min-height:34px;padding:5px 8px;color:#496083}
+#legacyChat summary::-webkit-details-marker{display:none}
+#legacyChat .midRun summary:hover,#legacyChat .midExtra summary:hover{background:#f4f7fd}
+#legacyChat .midRun summary .midArrow,#legacyChat .midExtra summary .midArrow{margin-left:auto;transition:transform .12s;transform:rotate(-90deg)}
+#legacyChat .midRun[open] summary .midArrow,#legacyChat .midExtra[open] summary .midArrow{transform:rotate(0)}
+#legacyChat .midRun ol,#legacyChat .midExtra p{margin:0 0 8px 27px;padding:0 8px 0 0;line-height:1.65}
+#legacyChat .midCard{padding:9px 10px;border:1px solid var(--mid-line);border-radius:10px;background:white;display:grid;gap:6px;font-size:12px}
+#legacyChat .midTurn[data-active=true] .midCard{border-color:#c4d4ff;background:#fbfcff;box-shadow:inset 2px 0 #4d76ed}
+#legacyChat .midCardTitle{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--mid-ink);flex-wrap:wrap}
+#legacyChat .midCard .midTag{background:#edf2fb;color:#4a6084;border-radius:4px;padding:1px 4px;font:700 10.5px/1.5 ui-monospace,monospace}
+#legacyChat .midCard .midNow{font-size:10.5px;color:#2654c1;white-space:nowrap;font-weight:630}
+#legacyChat .midCard p{color:var(--mid-muted);line-height:1.55}
+#legacyChat .midCardFoot{display:flex;justify-content:space-between;align-items:center;gap:5px;color:var(--mid-muted);font-size:10.5px;flex-wrap:wrap}
+#legacyChat .midCardFoot .midLink{display:inline-flex;align-items:center;gap:4px}
+#legacyChat .midCardFoot .midNoteStatus{color:#268068}
+#legacyChat .midBetween{border:1px solid var(--mid-line);border-radius:7px;padding:8px;color:var(--mid-muted);background:#fafbfd;font-size:11.5px}
+#legacyChat .midBetween summary{cursor:pointer;color:#536982;padding:2px}
+#legacyChat .midBetween p{margin:5px 0 0 14px}
+#legacyChat .midComposer{padding:9px clamp(12px,3.5%,22px) 12px;border-top:1px solid var(--mid-line);background:#fff;flex:none;position:relative}
+#legacyChat .midComposerInner{max-width:760px;margin:auto}
+#legacyChat .midComposerBar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+#legacyChat .midUpload,#legacyChat .midParamBtn{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#legacyChat .midComposerBar .midUpload{font-size:11.5px;color:var(--mid-muted);min-height:26px}
+#legacyChat .midComposerBar .midUpload:hover{color:var(--mid-blue)}
+#legacyChat .midTrack .midParamBtn{border:1px solid #dce6fc;color:#2b53b2;border-radius:6px;background:#eff4ff;padding:3px 7px;min-height:26px;font-size:11.5px;font-weight:650;white-space:nowrap}
+#legacyChat .midTrack .midParamBtn:hover{background:#e6efff}
+#legacyChat .midTrack .midParamBtn[data-locked=true]{color:#596b89;background:#f5f7fb;border-color:#e3e8f2}
+#legacyChat .midBox{border:1px solid #d7e1f3;border-radius:10px;background:#fcfdff;padding:6px 8px}
+#legacyChat .midBox:focus-within{border-color:#829dec}
+#legacyChat .midBox textarea{display:block;border:0;margin:0;padding:4px 1px 1px;resize:vertical;background:transparent;width:100%;color:var(--mid-ink);font:inherit;font-size:12px;min-height:47px;max-height:140px;box-sizing:border-box}
+#legacyChat .midBox textarea:focus-visible{outline:none}
+#legacyChat .midBox textarea::placeholder{color:#687b99;opacity:1}
+#legacyChat .midComposeFoot{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:3px;color:var(--mid-muted);font-size:10px}
+#legacyChat .midComposeTools{display:flex;align-items:center;gap:4px}
+#legacyChat .midComposeTools button{display:grid;place-items:center;width:29px;height:29px;border-radius:6px;color:#53709b}
+#legacyChat .midComposeTools button:hover{background:#edf3ff;color:var(--mid-blue)}
+#legacyChat .midComposeTools button:disabled{background:#edf2fa;color:#8796ae}
+#legacyChat .midService{display:flex;justify-content:space-between;align-items:center;gap:6px;border-radius:5px;padding:3px 5px;margin:3px 0;background:#fff6e8;color:#774816;font-size:10.5px}
+#legacyChat .midService.is-ready{color:#165e50;background:#edf9f4}
+#legacyChat .midComposeTools button#midSend:not(:disabled){color:white;background:#2960d7}
+#legacyChat .midService button{flex:none;color:#6d3a06;font-size:10.5px;font-weight:650;text-decoration:underline;text-underline-offset:2px}
+/* Layout shortcuts stay beside the pane they affect. */
+.wb-quick-group,#legacyChat .wb-quick-group{display:inline-flex;align-items:center;min-width:0;flex:none;padding-left:7px;margin-left:2px;border-left:1px solid #dce6f5}
+.wb-actions .wb-layout-shortcut,#legacyChat .midTrack .wb-layout-shortcut{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:3px 9px 3px 5px;border:1px solid #cbdcff;border-radius:999px;
+ color:#214d9a;background:#edf4ff;font-size:12px;font-weight:700;line-height:1.25;white-space:nowrap;text-decoration:none}
+.wb-quick-icon{align-self:center;display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#dceaff;color:#2456ac;flex:none}
+.wb-quick-icon .wb-icon,#legacyChat .wb-quick-icon .wb-icon{width:14px;height:14px}
+.wb-actions .wb-layout-shortcut:hover,#legacyChat .midTrack .wb-layout-shortcut:hover{background:#e3edff;border-color:#b4cdf8;color:#173f88;text-decoration:none}
+.wb-actions .wb-layout-shortcut[aria-pressed=true],#legacyChat .midTrack .wb-layout-shortcut[aria-pressed=true]{background:#d9e8ff;border-color:#9fbcee;color:#163f8a}
+.wb-layout-shortcut[aria-pressed=true] .wb-quick-icon{background:#c2d8ff;color:#16488f}
+#legacyChat .midCardFoot .wb-quick-result{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:28px;padding:3px 9px;border:1px solid #d9e6fc;border-radius:999px;
+ color:#24539f;background:#eef4ff;font-size:11.5px;font-weight:700;white-space:nowrap;text-decoration:none}
+#legacyChat .midCardFoot .wb-quick-result:hover{border-color:#b8cff8;background:#e4eeff;color:#173f88}
+#legacyChat .midCardFoot .wb-quick-result .wb-icon{width:15px;height:15px}
+@container legacy-middle (max-width:565px){
+ #legacyChat .midHead{height:auto;flex-wrap:wrap;row-gap:0}
+ #legacyChat .midTrack{flex-wrap:wrap;min-height:36px;padding-block:3px;column-gap:6px;row-gap:4px}
+}
+@container legacy-middle (max-width:365px){#legacyChat .midTrack .midCurrentLabel{display:none}}
+.wb-work.only-chat .wb-splitter,.wb-work.only-plot .wb-splitter{cursor:default;pointer-events:none}
+.wb-work.only-chat .wb-splitter:before,.wb-work.only-plot .wb-splitter:before{opacity:.28}
+#legacyChat .midParamPane{padding:17px;min-height:0;flex:1;overflow:auto;font-size:12px}
+#legacyChat .midParamPane h2{font-size:16px;margin-bottom:5px}
+#legacyChat .midParamPane p{color:var(--mid-muted);line-height:1.6}
+#legacyChat .midParamPane form{display:grid;gap:10px;margin-top:13px}
+#legacyChat .midParamPane label{display:grid;gap:4px;font-size:12px;font-weight:650}
+#legacyChat .midParamPane input{min-width:0;width:100%;padding:6px;border:1px solid #d6e1f3;border-radius:6px;font:inherit;box-sizing:border-box}
+#legacyChat .midParamPane .midSizeRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#legacyChat .midParamPane .midFormActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#legacyChat .midPrimary{color:white!important;background:#2d59d7!important;border-radius:6px;padding:5px 8px!important;font-weight:650!important}
+#legacyChat .midParamHelp{color:var(--mid-muted);font-size:10.5px;margin-top:3px}
+#legacyChat .midSr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@container legacy-middle (max-width:420px){#legacyChat .midTrack #midTrackLocate{display:none}}
+@container legacy-middle (max-width:320px){#legacyChat .midHead{padding-inline:10px}#legacyChat .midTabs{gap:13px}#legacyChat .midTrack{gap:4px}#legacyChat .midTrack .midCurrentLabel{display:none}#legacyChat .midComposeFoot .midKeys{font-size:9px}}
+/* 表格引用区：对齐参考稿的单卡片输入 + 内嵌工具行 */
+#legacyChat .midBox{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"draft draft" "chips chips" "notice notice" "tools send";column-gap:0;row-gap:0;border:1px solid #c9d8f2;border-radius:12px;background:#fff;padding:9px 12px 0;box-shadow:0 1px 2px #2539550a}
+#legacyChat .midBox:focus-within{border-color:#7ea0e8;box-shadow:0 0 0 3px #eaf2ff}
+#legacyChat #lc-table-reference{display:contents}
+#legacyChat .midBox textarea{grid-area:draft;font-size:13.5px;line-height:1.6;min-height:78px;max-height:190px;padding:5px 1px 11px;color:#1c2b48}
+#legacyChat .midBox textarea::placeholder{color:#9aa7bb}
+#legacyChat #lc-table-reference .tr-chips{grid-area:chips;display:flex;flex-wrap:wrap;gap:7px;margin:0 0 4px}
+#legacyChat #lc-table-reference .tr-chip{background:#f5f7fd;border:1px solid #e5eaf7;border-radius:8px;color:#33406b}
+#legacyChat #lc-table-reference .tr-chip button{gap:6px;min-height:30px;padding:5px 8px;font-size:12px;color:#33406b;border-radius:7px}
+#legacyChat #lc-table-reference .tr-chip button:hover{background:#e9effc;color:#1b4bb0}
+#legacyChat #lc-table-reference .tr-chip svg{width:14px;height:14px}
+#legacyChat #lc-table-reference .tr-chip button:first-child .tr-icon{color:#2f9e6b}
+#legacyChat #lc-table-reference .tr-chip button:last-child .tr-icon{width:13px;height:13px;color:#9aa6ba}
+#legacyChat #lc-table-reference .tr-chip button:last-child:hover .tr-icon{color:#c93b3b}
+#legacyChat .midService{grid-area:notice;margin:2px 0 4px}
+#legacyChat #lc-table-reference .tr-actions{grid-area:tools;align-items:center;gap:7px;padding:8px 0;border-top:1px solid #eef1f7}
+#legacyChat .midComposeFoot{grid-area:send;justify-self:end;align-items:center;gap:9px;margin:0;padding:8px 0;border-top:1px solid #eef1f7;font-size:11px;color:#93a0b4}
+#legacyChat #lc-table-reference .tr-trigger{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 11px;border:1px solid #cddcf6;border-radius:8px;background:#fff;color:#2b5fb8;font-size:12.5px;font-weight:600}
+#legacyChat #lc-table-reference .tr-trigger:hover,#legacyChat #lc-table-reference .tr-trigger[aria-expanded=true]{background:#f2f7ff;border-color:#a9c6f2;color:#1b4bb0}
+#legacyChat #lc-table-reference .tr-trigger.tr-upload{border-color:transparent;background:transparent;color:#5b6d88;padding-inline:9px}
+#legacyChat #lc-table-reference .tr-trigger.tr-upload:hover{background:#f2f6fd;border-color:transparent;color:#2457d6}
+#legacyChat #lc-table-reference .tr-caret{display:inline-flex;margin-inline-start:1px}
+#legacyChat #lc-table-reference .tr-caret svg{width:13px;height:13px;opacity:.75}
+#legacyChat #lc-table-reference .tr-count{margin-inline-start:2px;padding:2px 6px;border-radius:6px;background:#e8effc;color:#2b56c4;font:700 11px/1.4 system-ui,sans-serif}
+#legacyChat #lc-table-inventory .tr-inventory-trigger{min-height:26px;padding:2px 6px;border-radius:6px;background:transparent;color:#6b7c95;font-size:12px}
+#legacyChat #lc-table-inventory .tr-inventory-trigger:hover{background:#f2f6fd;color:#2457d6}
+#legacyChat #lc-table-inventory .tr-icon{width:15px;height:15px;color:#8494ad}
+#legacyChat #lc-table-reference .tr-trigger .tr-icon{width:15px;height:15px}
+#legacyChat #lc-table-reference .tr-trigger.tr-upload .tr-icon{color:#6b7f9d}
+#legacyChat .midKeys{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#legacyChat .midKeys svg.midIcon{width:14px;height:14px;color:#a8b3c4}
+#legacyChat .midComposeTools button{width:34px;height:30px;border-radius:9px;background:#eef1f6;color:#98a6bb}
+#legacyChat .midComposeTools button:hover{background:#e6ecf7;color:#5b6d88}
+#legacyChat .midComposeTools button#midSend:not(:disabled){background:#2457d6;color:#fff}
+#legacyChat .midComposeTools button#midSend:not(:disabled):hover{background:#1b47bf}
+/* A quiet transcript and an editor that stays inside its message. */
+#legacyChat .midLog{padding:22px clamp(12px,3.2%,22px) 18px}
+#legacyChat .midLogInner{gap:25px}
+#legacyChat .midTurn{gap:8px}
+#legacyChat .midPrompt{max-width:min(92%,492px);padding:11px 13px;border:1px solid transparent;border-radius:14px 14px 4px 14px;background:#f1f5fc;color:#203251;font-size:13.5px;line-height:1.6;box-shadow:none}
+#legacyChat .midPrompt > p{white-space:pre-wrap}
+#legacyChat .midPromptMeta{margin-top:3px;gap:6px;font-size:10.5px;color:#61738d}
+#legacyChat .midPromptMeta button{min-height:26px;min-width:26px;border-radius:6px;color:#5d718e}
+#legacyChat .midPromptMeta button:hover{background:#e5edfa;color:#2457d6}
+#legacyChat .midRefs{gap:5px;font-size:11px}
+#legacyChat .midRefs button,#legacyChat .midRefChip{gap:5px;padding:3px 7px;border-radius:6px;background:#f4f6fa;color:#4d6383;font-size:11px}
+#legacyChat .midRefs button:hover{background:#e4edff;color:#2449ac}
+#legacyChat .midRun,#legacyChat .midExtra{border:0;border-radius:0;background:transparent;font-size:12px}
+#legacyChat .midExtra{border-top:1px solid #e8edf5;border-bottom:1px solid #e8edf5}
+#legacyChat .midRun summary,#legacyChat .midExtra summary{min-height:32px;padding:4px 6px;font-size:12px;color:#4d6382;border-radius:5px}
+#legacyChat .midExtra summary{padding-inline:0}
+#legacyChat .midRun ol,#legacyChat .midExtra p{margin:0 0 8px 24px;font-size:12px}
+#legacyChat .midExtra p{margin-left:4px}
+#legacyChat .midCard{gap:8px;padding:12px 13px;border:1px solid #e6ebf3;border-radius:11px;background:#fff;font-size:13px;box-shadow:none}
+#legacyChat .midCard p{line-height:1.65}
+#legacyChat .midCardTitle{gap:7px;font-size:13.5px}
+#legacyChat .midCard .midTag{padding:2px 5px;border-radius:5px;font:700 11px/1.5 ui-monospace,monospace}
+#legacyChat .midCard .midNow{font-size:11px}
+#legacyChat .midTurn[data-active=true] .midCard{border-color:#dce7fb;background:#fbfcff;box-shadow:inset 2px 0 #7294e2}
+#legacyChat .midCardFoot{gap:8px;font-size:11.5px}
+#legacyChat .midBetween{border:0;border-radius:7px;padding:4px 6px;font-size:12px;background:#f7f8fb}
+#legacyChat .midPrompt.is-editing{width:min(92%,492px);padding:10px;border-color:#c8d9f8;background:#f5f8ff;box-shadow:0 0 0 2px #f0f5ff}
+#legacyChat .midInlineEdit{display:grid;gap:7px;min-width:0}
+#legacyChat .midInlineEdit > label{font-size:11px;font-weight:700;color:#39537b}
+#legacyChat .midInlineEdit textarea{display:block;width:100%;min-height:68px;max-height:200px;resize:vertical;border:1px solid #d8e3f5;border-radius:8px;padding:8px 9px;background:white;color:#203251;font:inherit;line-height:1.6}
+#legacyChat .midInlineEdit textarea:focus-visible{outline:1px solid #83a3e3;outline-offset:0}
+#legacyChat .midInlineEdit .midEditHint{color:#61738d;font-size:10.5px;line-height:1.45}
+#legacyChat .midEditActions{display:flex;justify-content:flex-end;gap:6px}
+#legacyChat .midEditActions button{min-height:32px;padding:4px 10px;border:1px solid #dce5f4;border-radius:7px;background:#fff;color:#355077;font-size:12px;font-weight:650}
+#legacyChat .midEditActions button:hover{background:#eaf1ff;color:#2457d6}
+#legacyChat .midEditActions .midEditSave{border-color:#2859d4;background:#2859d4;color:#fff}
+#legacyChat .midEditActions .midEditSave:hover{background:#1f4bbd;color:#fff}
+#legacyChat .midEditActions .midEditSave:disabled{background:#e5ebf6;border-color:#e5ebf6;color:#6d7d97}
+#legacyChat .midEditedLabel{color:#5d718e;font-size:10.5px}
+#legacyChat .midOriginal{margin-top:4px;border-top:1px solid #dfe7f4;padding-top:3px;color:#536884;font-size:11px}
+#legacyChat .midOriginal summary{cursor:pointer;width:fit-content;padding:2px 0}
+#legacyChat .midOriginal p{white-space:pre-wrap;margin:4px 0 1px}
+/* 模型切换 */
+#legacyChat .midModelWrap{position:relative;display:inline-flex;flex:none}
+#legacyChat .midModel{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 9px;border:1px solid #dfe6f1;border-radius:999px;background:#f6f8fc;color:#3c4c66;font-size:12px;font-weight:600;white-space:nowrap}
+#legacyChat .midModel:hover{background:#eef3fb;border-color:#cddcf6;color:#1b4bb0}
+#legacyChat .midModel:disabled{color:#93a0b4;background:#f4f6f9;border-color:#e6eaf1;cursor:not-allowed}
+#legacyChat .midModel b{color:#6b4fd8;font-weight:700;font-size:11px;margin-inline-start:3px}
+#legacyChat .midModel .midIcon{width:13px;height:13px;opacity:.65}
+#legacyChat .midModelPop{position:absolute;bottom:calc(100% + 7px);right:0;z-index:44;width:min(272px,78vw);display:grid;gap:2px;padding:9px 7px 8px;border:1px solid #e3e8f1;border-radius:13px;background:#fff;box-shadow:0 16px 38px #1f2a3d24,0 2px 8px #1f2a3d0d}
+#legacyChat .midModelPopHead{display:flex;justify-content:space-between;align-items:center;padding:3px 8px 6px}
+#legacyChat .midModelPopTitle{color:#385377;font-size:12px;font-weight:730}
+#legacyChat .midModelDemo{padding:1px 6px;border-radius:4px;background:#edf3fc;color:#536e92;font-size:10px;white-space:nowrap}
+#legacyChat .midModelRow{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:5px 8px;border-radius:8px;color:#25334c;font-size:13px;text-align:left}
+#legacyChat .midModelRow:hover{background:#f1f5fd}
+#legacyChat .midModelRow:focus-visible{outline:2px solid #8ba9e2;outline-offset:-2px}
+#legacyChat .midModelRow .midModelRowCopy{display:grid;gap:1px;flex:1;min-width:0}
+#legacyChat .midModelRow .midModelRowName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#legacyChat .midModelRow .midModelRowNote{color:#58708f;font-size:10.5px;line-height:1.35}
+#legacyChat .midModelRow .midModelRowTick{width:15px;flex:none;line-height:1}
+#legacyChat .midModelRow[aria-selected=true]{background:#edf3ff}
+#legacyChat .midModelRow[aria-selected=true] .midModelRowName{font-weight:700}
+#legacyChat .midModelRow .midModelTier{color:#6b4fd8;font-size:11px;font-weight:700;flex:none}
+#legacyChat .midModelRow svg.midIcon{width:15px;height:15px;color:#2f9e6b;flex:none}
+#legacyChat .midModelHelp{padding:6px 8px 1px;color:#61738d;font-size:11px;line-height:1.5}
+#legacyChat .midCardFoot .midNoteStatus{margin-right:auto}
+#legacyChat .midUse{color:#7b8aa1;font-size:11px;background:#f4f6fa;border-radius:5px;padding:2px 6px;white-space:nowrap}
+@container legacy-middle (max-width:430px){#legacyChat .midComposeFoot .midKeys{display:none}#legacyChat .midComposeFoot{flex-wrap:wrap;justify-content:flex-end}}
+@media(prefers-reduced-motion:reduce){#legacyChat *{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<section id="legacyChat" aria-label="分析工作区">
+  <header class="midHead">
+    <div class="midTabs" role="tablist" aria-label="分析面板">
+      <button class="midTab" id="midTabChat" type="button" role="tab" aria-selected="true" aria-controls="midPaneChat">聊天</button>
+      <button class="midTab" id="midTabParams" type="button" role="tab" aria-selected="false" aria-controls="midPaneParams" tabindex="-1" disabled>参数</button>
+    </div>
+    <div class="midTrack" id="midTrack"><span class="midCurrentLabel">右侧正在看</span><b id="midCurrentVersion">V4</b><button id="midTrackLocate" type="button">定位本轮</button><button type="button" class="midParamBtn" id="midParamOpen" data-locked="true"><span data-mid-icon="sliders"></span>参数面板调图</button><span class="wb-quick-group"><button type="button" class="wb-layout-shortcut" id="focusChat" data-wb-act="chatfocus" aria-controls="legacyResult" aria-pressed="false" aria-label="展示聊天区，布局快捷操作" title="展开聊天区，暂时隐藏绘图结果"><span class="wb-quick-icon" data-wb-icon="layout-grow"></span><span class="paneBtnText">展示</span></button></span></div>
+  </header>
+  <div class="midChatPane" id="midPaneChat" role="tabpanel" aria-labelledby="midTabChat">
+    <div class="midHistory" id="midHistory">
+      <nav class="midOutline" id="midOutline" aria-label="对话轮次">
+        <div class="midOutlineList" id="midOutlineList"></div>
+        <div class="midOutlinePreview" id="midOutlinePreview" role="group" aria-labelledby="midOutlinePreviewLabel" hidden>
+          <div class="midOutlinePreviewHead"><strong id="midOutlinePreviewLabel">轮次预览</strong><span class="midOutlinePreviewStatus" id="midOutlineStatus"></span></div>
+          <p class="midOutlinePreviewTitle" id="midOutlineTitle"></p>
+          <p class="midOutlinePreviewOutcome" id="midOutlineOutcome"></p>
+          <button type="button" class="midLink" id="midOutlineJump">跳转到这轮 <span data-mid-icon="right"></span></button>
+        </div>
+      </nav>
+      <div class="midLog" id="midLog" aria-label="对话历史" tabindex="0"><div class="midLogInner">
+      <article class="midTurn" id="midTurn1" data-turn="1" data-outline-turn="1" data-outline-status="V1 · 已生成" data-active="false" tabindex="-1">
+        <div class="midPrompt"><p>绘制富集柱状图</p><div class="midPromptMeta"><span>13:52:23 · 已发送</span><button type="button" data-mid-action="edit" data-message="绘制富集柱状图" aria-label="编辑第一轮绘图需求" data-mid-icon="edit"></button></div></div>
+        <div class="midRefs"><span>引用表格 · 1 张</span><button type="button" data-mid-action="data" data-version="1"><span data-mid-icon="table"></span>表.xlsx</button></div>
+        <details class="midRun"><summary><span data-mid-icon="code"></span>运行记录 · 3 分 21 秒 <span class="midArrow" data-mid-icon="down"></span></summary><ol><li>读取本轮引用表，计算 Rich Factor。</li><li>绘制横向柱状图并检查版式。</li><li>平台报告 7 项检查通过。</li></ol></details>
+        <div class="midCard">
+          <div class="midCardTitle"><span class="midTag">V1</span> GO 富集单图 <span class="midNow" data-now-for="1" hidden>右侧正在查看</span></div>
+          <p>富集柱状图已生成，按 Rich Factor（DEG ÷ Total）排序。</p>
+          <details class="midExtra"><summary>图形说明与运行参数 <span class="midArrow" data-mid-icon="down"></span></summary><p>横向柱状图，22 个 GO Term。按 Category 着色，绘图区 8 × 6 英寸，分辨率 300 dpi。</p></details>
+          <div class="midCardFoot"><span class="midNoteStatus">7 项检查通过</span><span class="midUse">qwen3.8-flash · 默认</span><button class="wb-quick-result" type="button" data-mid-action="version" data-version="1" aria-label="展示绘图结果：在右侧打开 V1" title="在右侧打开 V1，保留当前聊天"><span data-wb-icon="result-open"></span>展示绘图结果</button></div>
+        </div>
+      </article>
+      <details class="midBetween" id="midTurnCanceled" data-outline-turn="canceled" data-outline-status="已取消" data-outline-title="可以把富集柱状图和之前的火山图合并吗？" tabindex="-1"><summary>一次合图尝试已取消 · 展开记录</summary><p>提问是否能合并旧火山图。这一轮已取消，未生成新图。</p></details>
+      <article class="midTurn" id="midTurn4" data-turn="4" data-outline-turn="4" data-outline-status="V4 · 已复现" data-active="true" tabindex="-1">
+        <div class="midPrompt"><p>复用之前交付的火山图，和当前富集柱状图左右并排。</p><div class="midPromptMeta"><span>10:36:31 · 已发送</span><button type="button" data-mid-action="edit" data-message="复用之前交付的火山图，和当前富集柱状图左右并排。" aria-label="编辑组合图绘图需求" data-mid-icon="edit"></button></div></div>
+        <div class="midRefs"><span>本轮引用</span><button type="button" data-mid-action="data" data-version="4"><span data-mid-icon="table"></span>表.xlsx</button><button type="button" data-mid-action="source"><span data-mid-icon="link"></span>火山图 V5</button></div>
+        <details class="midRun"><summary><span data-mid-icon="code"></span>运行记录 · 9 分 13 秒 <span class="midArrow" data-mid-icon="down"></span></summary><ol><li>绑定原始表和火山图 V5。</li><li>生成组合，修正上沿裁切后再次复现。</li><li>平台报告 5 项检查通过、1 项跳过。</li></ol></details>
+        <div class="midCard">
+          <div class="midCardTitle"><span class="midTag">V4</span> 左右并排组合图 <span class="midNow" data-now-for="4">右侧正在查看</span></div>
+          <p>左侧重绘 GO 富集柱状图，右侧沿用交付的火山图 V5。</p>
+          <details class="midExtra"><summary>图形说明与运行参数 <span class="midArrow" data-mid-icon="down"></span></summary><p>16 × 7 英寸，300 dpi；面板角标 A / B。排序口径与沿用的统计结果仍待人工核查。</p></details>
+          <div class="midCardFoot"><span class="midNoteStatus">已复现 · 5 项通过、1 项跳过</span><span class="midUse">qwen3.8-flash · 默认</span><button class="wb-quick-result" type="button" data-mid-action="version" data-version="4" aria-label="展示绘图结果：在右侧打开 V4" title="在右侧打开 V4，保留当前聊天"><span data-wb-icon="result-open"></span>展示绘图结果</button></div>
+        </div>
+      </article>
+      </div></div>
+    </div>
+    <div class="midComposer">
+      <div class="midComposerInner">
+        <div class="midComposerBar">
+          <div id="lc-table-inventory"><!-- TABLE INVENTORY --></div>
+        </div>
+        <div class="midBox">
+          <label for="lc-draft" class="midSr">绘图需求</label>
+          <textarea id="lc-draft" placeholder="描述绘图需求，输入 @ 引用表格" rows="2"></textarea>
+          <div id="lc-table-reference"><!-- TABLE REFERENCES --></div>
+          <div class="midComposeFoot"><div class="midModelWrap"><button type="button" class="midModel" id="midModelButton" aria-haspopup="listbox" aria-expanded="false" aria-controls="midModelList"><span class="midModelName">qwen3.8-flash <b>默认</b></span><span class="midModelCaret" data-mid-icon="down"></span></button><div class="midModelPop" id="midModelPop" hidden><div class="midModelPopHead"><p class="midModelPopTitle">选择模型</p><span class="midModelDemo">演示</span></div><div class="midModelList" id="midModelList" role="listbox" aria-label="绘图模型"></div><p class="midModelHelp">切换只影响下一条演示消息，不会发起实际绘图。</p></div></div><span class="midKeys" title="@ 选择表格 · Enter 发送 · Shift + Enter 换行">Enter 发送<span data-mid-icon="keyboard"></span><span class="midSr">输入 @ 选择表格，Enter 发送，Shift + Enter 换行。</span></span><div class="midComposeTools"><button type="button" id="midSend" disabled aria-label="发送绘图需求（本地演示）" data-mid-icon="send"></button></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="midParamPane" id="midPaneParams" role="tabpanel" aria-labelledby="midTabParams" hidden>
+    <h2 id="midParamHeading">调整绘图参数</h2><p id="midParamDescription">使用 V1 单图作为预览。修改只作用于本地示意图，不会覆盖历史版本。</p>
+    <form id="midParamForm">
+      <label>图形标题<input id="midPlotTitle" maxlength="60" value="GO Enrichment Analysis" required></label>
+      <div class="midSizeRow"><label>宽度（英寸）<input id="midPlotWidth" type="number" min="4" max="22" step="0.1" value="8" required></label><label>高度（英寸）<input id="midPlotHeight" type="number" min="3" max="16" step="0.1" value="6" required></label></div>
+      <div class="midFormActions"><button class="midPrimary" type="submit">应用到右侧预览</button><button class="midLink" id="midParamReset" type="button">恢复默认参数</button></div>
+      <p class="midParamHelp">右侧仍可切换代码、数据和历史版本。</p>
+    </form>
+  </div>
+</section>
+<script>
+function initLegacyChat(api) {
+ const root=document.getElementById('legacyChat');
+ const el=(id)=>root.querySelector('#'+id);
+ const buttons=(s)=>Array.from(root.querySelectorAll(s));
+ const icons={
+    edit:'<path d="m14 5 5 5M4 20l4-.8L20 7l-4-4L4 15Z"/>',
+    table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/>',
+    code:'<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>',
+    down:'<path d="m6 9 6 6 6-6"/>',
+    right:'<path d="m9 6 6 6-6 6"/>',
+    link:'<path d="m11 13 2-2m-6 6-1 1a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m4 4a3 3 0 0 0 4 0l4-4a3 3 0 0 0-4-4l-1 1"/>',
+    upload:'<path d="M12 15V3m-4 4 4-4 4 4M4 14v6h16v-6"/>',
+    sliders:'<path d="M3 8h5m4 0h9M3 16h12m4 0h2"/><circle cx="10" cy="8" r="2"/><circle cx="17" cy="16" r="2"/>',
+    clip:'<path d="m9 14 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9a5 5 0 0 1 7 7l-7 7"/>',
+    send:'<path d="M12 20V5m-7 7 7-7 7 7"/>',
+    check:'<path d="m5 12.6 4.4 4.4L19 7.4"/>',
+    keyboard:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/>',
+    close:'<path d="m6 6 12 12M6 18 18 6"/>'
+ };
+ function icon(name){return '<svg class="midIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';}
+ buttons('[data-mid-icon]').forEach(n=>n.innerHTML=icon(n.dataset.midIcon));
+ let version=String(api.getVersion()), mode='chat', unlocked=false;
+ const defaults={title:'GO Enrichment Analysis',width:8,height:6};
+ const pane=el('midLog'), outline=el('midOutline'), outlineList=el('midOutlineList'), outlineCard=el('midOutlinePreview'), jumpButton=el('midOutlineJump');
+ const outlineTurns=new Map();
+ let activePreview=null, closeTimer=0, scrollFrame=0, draftTurnNumber=0;
+ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ const condensed=(value, limit=95)=>{const list=Array.from(value.trim().replace(/\s+/g,' '));return list.length>limit?list.slice(0,limit).join('')+'…':list.join('');};
+ function currentOutline(){
+   scrollFrame=0;
+   if(!pane.clientHeight)return;
+   const start=pane.getBoundingClientRect().top;
+   let chosen=null;
+   const readingLine=start+Math.min(70,pane.clientHeight*.22);
+   for(const item of outlineTurns.values()){
+     if(item.target.getBoundingClientRect().top<=readingLine||!chosen) chosen=item;else break;
+   }
+   if(pane.scrollHeight>pane.clientHeight && pane.scrollTop>=pane.scrollHeight-pane.clientHeight-2){
+     const last=Array.from(outlineTurns.values()).at(-1);
+     if(last&&last.target.getBoundingClientRect().top<pane.getBoundingClientRect().bottom-12)chosen=last;
+   }
+   outlineTurns.forEach(item=>{
+     if(item===chosen)item.button.setAttribute('aria-current','location');
+     else item.button.removeAttribute('aria-current');
+   });
+ }
+ function scheduleOutlineUpdate(){if(!scrollFrame)scrollFrame=requestAnimationFrame(currentOutline);}
+ function positionPreview(){
+   if(!activePreview)return;
+   const frame=outline.getBoundingClientRect(), tick=activePreview.button.getBoundingClientRect();
+   outlineCard.style.setProperty('--outline-card-max',Math.max(50,frame.height-12)+'px');
+   const cardHeight=outlineCard.getBoundingClientRect().height;
+   const top=Math.max(6,Math.min(tick.top-frame.top-3,frame.height-cardHeight-6));
+   outlineCard.style.setProperty('--outline-top',top+'px');
+ }
+ function showOutline(item){
+   clearTimeout(closeTimer);
+   if(activePreview&&activePreview!==item) activePreview.button.removeAttribute('data-preview');
+   activePreview=item;
+   item.button.dataset.preview='true';
+   el('midOutlineTitle').textContent=item.title;
+   el('midOutlineOutcome').textContent=item.outcome;
+   el('midOutlineStatus').textContent=item.status;
+   outlineCard.hidden=false;
+   positionPreview();
+ }
+ function closeOutline(){
+   clearTimeout(closeTimer);
+   if(activePreview)activePreview.button.removeAttribute('data-preview');
+   activePreview=null;
+   outlineCard.hidden=true;
+ }
+ function deferredOutlineClose(){
+   clearTimeout(closeTimer);
+   closeTimer=setTimeout(()=>{
+     if(outlineCard.matches(':hover')||outlineCard.contains(document.activeElement)||activePreview?.button.matches(':focus-visible'))return;
+     closeOutline();
+   },130);
+ }
+ function scrollToTurn(target, fromOutline=false){
+   tab('chat');
+   if(fromOutline&&target instanceof HTMLDetailsElement)target.open=true;
+   if(fromOutline)target.focus({preventScroll:true});
+   const offset=target.getBoundingClientRect().top-pane.getBoundingClientRect().top+pane.scrollTop-12;
+   pane.scrollTo({top:offset,behavior:reduceMotion.matches?'auto':'smooth'});
+ }
+ function addOutline(target){
+   const key=target.dataset.outlineTurn, status=target.dataset.outlineStatus;
+   const title=condensed(target.dataset.outlineTitle||target.querySelector('.midPrompt p')?.textContent||'绘图需求',78);
+   const outcome=condensed(target.querySelector('.midCard > p')?.textContent||target.querySelector(':scope > p, .midCard')?.textContent||'',98);
+   const button=document.createElement('button');button.type='button';button.className='midOutlineTick';button.dataset.status=key;
+   const measure=(target.innerText||target.textContent||'').trim().length;
+   const norm=Math.max(0,Math.min(1,(measure-24)/248));
+   button.style.setProperty('--tick-w',Math.round(10+norm*15)+'px');
+   button.style.setProperty('--tick-tone',(69-norm*16).toFixed(1)+'%');
+   const number=outlineTurns.size+1;
+   button.setAttribute('aria-label','第 '+number+' 轮 · '+title+' · '+status);
+   button.setAttribute('aria-controls',target.id);
+   if(outcome)button.setAttribute('aria-description',outcome);
+   const item={target,button,title,outcome,status,number};
+   button.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')showOutline(item);});
+   button.addEventListener('pointerleave',deferredOutlineClose);
+   button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))showOutline(item);});
+   button.addEventListener('click',()=>{closeOutline();scrollToTurn(target,true);});
+   outlineTurns.set(key,item);outlineList.append(button);
+   outlineList.scrollTop=outlineList.scrollHeight;
+   scheduleOutlineUpdate();
+ }
+ outlineCard.addEventListener('pointerenter',()=>clearTimeout(closeTimer));
+ outlineCard.addEventListener('pointerleave',deferredOutlineClose);
+ outline.addEventListener('focusout',e=>{
+   if(e.relatedTarget&&outlineCard.contains(e.relatedTarget))return;
+   if(e.relatedTarget?.closest('.midOutlineTick'))return;
+   if(!outlineCard.matches(':hover'))closeOutline();
+ });
+ outline.addEventListener('keydown',e=>{
+   const tick=e.target.closest('.midOutlineTick');
+   if(e.key==='Escape'&&activePreview){
+     const trigger=activePreview.button, shouldRestore=outlineCard.contains(e.target);
+     e.preventDefault();e.stopPropagation();
+     if(shouldRestore)trigger.focus({preventScroll:true});
+     closeOutline();
+   }else if(e.key==='ArrowRight'&&tick&&activePreview?.button===tick){
+     e.preventDefault();jumpButton.focus({preventScroll:true});
+   }else if((e.key==='ArrowUp'||e.key==='ArrowDown')&&tick){
+     const siblings=Array.from(outlineList.children), next=siblings[siblings.indexOf(tick)+(e.key==='ArrowUp'?-1:1)];
+     if(next){e.preventDefault();next.focus();}
+   }
+ });
+ jumpButton.addEventListener('click',()=>{const item=activePreview;if(!item)return;closeOutline();scrollToTurn(item.target,true);});
+ pane.addEventListener('scroll',scheduleOutlineUpdate,{passive:true});
+ outlineList.addEventListener('scroll',positionPreview,{passive:true});
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{positionPreview();scheduleOutlineUpdate();}).observe(el('midHistory'));
+ buttons('[data-outline-turn]').forEach(addOutline);
+ function tab(next,focus=false){
+   if(next==='params'&&el('midTabParams').disabled) return false;
+   mode=next;
+   const chat=next==='chat';
+   [['midTabChat',chat],['midTabParams',!chat]].forEach(([id,on])=>{el(id).setAttribute('aria-selected',String(on));el(id).tabIndex=on?0:-1;});
+   el('midPaneChat').hidden=!chat;el('midPaneParams').hidden=chat;
+   if(chat)scheduleOutlineUpdate();else closeOutline();
+   if(focus)el(chat?'midTabChat':'midTabParams').focus();
+   return true;
+ }
+ function sync(v=api.getVersion()){
+   version=String(v);
+   el('midCurrentVersion').textContent='V'+version;
+   const hasTurn=version==='1'||version==='4';
+   el('midTrackLocate').hidden=!hasTurn;
+   buttons('[data-turn]').forEach(n=>n.dataset.active=String(n.dataset.turn===version));
+   buttons('[data-now-for]').forEach(n=>n.hidden=n.dataset.nowFor!==version);
+   const enabled=version==='1'&&unlocked;
+   el('midTabParams').disabled=!enabled;
+   el('midTabParams').title=version==='1'?'点击「参数面板调图」启用':'此版本未提供可调参数';
+   el('midParamOpen').dataset.locked=String(version!=='1');
+   el('midParamOpen').title=version==='1'?'打开当前单图的参数面板':'此版本未提供可调参数，可先切换版本 1 体验';
+   if(mode==='params'&&!enabled) tab('chat');
+ }
+ function locate(v=api.getVersion()){
+   const turn=el('midTurn'+v);
+   if(!turn){ if(api.toast)api.toast('这个版本在原型中没有对应的聊天轮次。'); return; }
+   closeOutline();
+   scrollToTurn(turn);
+ }
+ function announce(t){ if(api.toast) api.toast(t); }
+ const draft=el('lc-draft'),send=el('midSend');
+ function updateSend(){
+   send.disabled=!draft.value.trim();
+ }
+ function newTurn(){
+   const content=draft.value.trim(); if(!content)return;
+   const names=(api.getTables?.()||[]).map(item => typeof item==='string'?item:(item?.name||item?.label)).filter(Boolean);
+   const row=document.createElement('article');row.className='midTurn';row.id='midTurnDemo'+(++draftTurnNumber);row.tabIndex=-1;row.dataset.outlineTurn='demo-'+draftTurnNumber;row.dataset.outlineStatus='本地演示';
+   const prompt=document.createElement('div');prompt.className='midPrompt';
+   const msg=document.createElement('p');msg.textContent=content;
+   const meta=document.createElement('div'); meta.className='midPromptMeta';
+   const when=document.createElement('span');when.textContent='刚刚 · 本地演示';
+   const edit=document.createElement('button');edit.type='button';edit.dataset.midAction='edit';edit.dataset.message=content;edit.innerHTML=icon('edit');edit.setAttribute('aria-label','编辑演示需求');
+   meta.append(when,edit);prompt.append(msg,meta);row.append(prompt);
+   if(names.length){
+     const refs=document.createElement('div'); refs.className='midRefs';const intro=document.createElement('span'); intro.textContent='引用表格 · '+names.length+' 张'; refs.append(intro);
+     names.forEach(name=>{const file=document.createElement('button');file.type='button';file.className='midRefChip';file.textContent=name;file.setAttribute('aria-label','预览本轮表格 '+name);file.addEventListener('click',()=>api.previewTable?.(name));refs.append(file);});row.append(refs);
+   }
+   const note=document.createElement('div');note.className='midCard';note.textContent='需求和引用已记入本地演示对话。没有连接绘图模型，也不会生成新版本。';
+   const use=document.createElement('div');use.className='midUse';use.textContent='模型 '+currentModel.name+' · '+currentModel.tier;row.append(note,use);
+   root.querySelector('.midLogInner').append(row);
+   addOutline(row);
+   draft.value='';draft.dispatchEvent(new Event('input',{bubbles:true})); api.clearTables?.(); updateSend();
+   const pane=el('midLog');pane.scrollTo({top:pane.scrollHeight,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+   announce('需求已记入演示对话。');
+ }
+ draft.addEventListener('input',updateSend);
+ draft.addEventListener('table-references-change',updateSend);
+ root.addEventListener('keydown',e=>{
+   if(e.target===draft&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!e.defaultPrevented){e.preventDefault();newTurn();}
+ });
+ send.addEventListener('click',newTurn);
+ root.addEventListener('keydown',e=>{
+   if(e.target.matches('.midTab')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)&&!el('midTabParams').disabled){e.preventDefault();tab(e.key==='Home'?'chat':e.key==='End'?'params':mode==='chat'?'params':'chat',true);}
+ });
+ const models=[
+   {id:'qwen38f',name:'qwen3.8-flash',tier:'默认',note:'出图快，适合常规单图'},
+   {id:'qwen38p',name:'qwen3.8-plus',tier:'进阶',note:'复杂组合图与多轮微调'},
+   {id:'ds4f',name:'deepseek-v4-flash',tier:'极速',note:'表格解析与脚本草稿'},
+   {id:'glm53f',name:'glm-5.3-flash',tier:'长任务',note:'批量版本与复现校验'}
+ ];
+ let currentModel=models[0];
+ const modelButton=el('midModelButton'), modelPop=el('midModelPop'), modelList=el('midModelList'), modelButtonName=modelButton.querySelector('.midModelName');
+ function paintModelButton(){
+   modelButtonName.replaceChildren(document.createTextNode(currentModel.name));
+   const tier=document.createElement('b');tier.textContent=currentModel.tier;modelButtonName.append(document.createTextNode(' '),tier);
+   modelButton.title=currentModel.note;
+   modelButton.setAttribute('aria-label','当前模型 '+currentModel.name+'（'+currentModel.tier+'），打开模型列表');
+ }
+ function renderModels(){
+   modelList.replaceChildren();
+   models.forEach(m=>{
+     const row=document.createElement('button');row.type='button';row.className='midModelRow';row.setAttribute('role','option');
+     row.setAttribute('aria-selected',String(m===currentModel));row.title=m.note;
+     const identity=document.createElement('span');identity.className='midModelRowCopy';
+     const name=document.createElement('span');name.className='midModelRowName';name.textContent=m.name;
+     const note=document.createElement('span');note.className='midModelRowNote';note.textContent=m.note;
+     identity.append(name,note);
+     const tier=document.createElement('span');tier.className='midModelTier';tier.textContent=m.tier;
+     const tick=document.createElement('span');tick.className='midModelRowTick';
+     tick.setAttribute('aria-hidden','true');if(m===currentModel)tick.innerHTML=icon('check');
+     row.append(identity,tier,tick);
+     row.addEventListener('click',()=>{currentModel=m;paintModelButton();closeModelPop(true);announce('已切换到 '+m.name+'（'+m.tier+'）。');});
+     modelList.append(row);
+   });
+ }
+ function openModelPop(){
+   modelPop.hidden=false;modelButton.setAttribute('aria-expanded','true');renderModels();
+   (modelList.querySelector('[aria-selected=true]')||modelList.firstElementChild)?.focus({preventScroll:true});
+ }
+ function closeModelPop(back){
+   modelPop.hidden=true;modelButton.setAttribute('aria-expanded','false');
+   if(back)modelButton.focus({preventScroll:true});
+ }
+ modelButton.addEventListener('click',()=>{modelPop.hidden?openModelPop():closeModelPop(true);});
+ modelButton.addEventListener('keydown',e=>{
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();openModelPop();}
+ });
+ modelPop.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeModelPop(true);return;}
+   if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+   const rows=Array.from(modelList.children);if(!rows.length)return;
+   e.preventDefault();const i=rows.indexOf(document.activeElement);
+   const step=e.key==='Home'?0:e.key==='End'?rows.length-1:i+(e.key==='ArrowDown'?1:-1);
+   rows[Math.max(0,Math.min(rows.length-1,step))].focus({preventScroll:true});
+ });
+ modelButton.parentElement.addEventListener('focusout',e=>{
+   if(!modelPop.hidden&&e.relatedTarget&&!modelButton.parentElement.contains(e.relatedTarget))closeModelPop(false);
+ });
+ document.addEventListener('click',e=>{if(!modelPop.hidden&&!e.target.closest('.midModelWrap'))closeModelPop(false);});
+ paintModelButton();
+ updateSend();
+ el('midTabChat').addEventListener('click',()=>tab('chat'));
+ el('midTabParams').addEventListener('click',()=>tab('params'));
+ el('midTrackLocate').addEventListener('click',()=>locate(version));
+ el('midParamOpen').addEventListener('click',()=>{
+   if(version!=='1'){announce('V'+version+' 未提供可调参数；切换到 V1 单图可体验参数面板。');return;}
+   unlocked=true;sync(version);tab('params',true);
+ });
+ el('midParamForm').addEventListener('submit',e=>{
+   e.preventDefault();
+   const settings={title:el('midPlotTitle').value.trim(),width:+el('midPlotWidth').value,height:+el('midPlotHeight').value};
+   if(!settings.title)return;
+   if(api.patchPlot)api.patchPlot(settings);
+   announce('参数已应用到右侧示意图。');
+ });
+ el('midParamReset').addEventListener('click',()=>{
+   el('midPlotTitle').value=defaults.title;el('midPlotWidth').value=defaults.width;el('midPlotHeight').value=defaults.height;
+   if(api.patchPlot)api.patchPlot(defaults);
+   announce('已恢复示意图默认参数。');
+ });
+ let inlineEdit=null;
+ const pendingInline=new WeakMap(), originalMessages=new WeakMap();
+ function finishInlineEdit(keepPending=false,restoreFocus=true){
+   if(!inlineEdit)return;
+   const {bubble,message,meta,trigger,form,input,history}=inlineEdit;
+   if(keepPending)pendingInline.set(bubble,input.value);
+   else pendingInline.delete(bubble);
+   inlineEdit=null;
+   form.remove();
+   bubble.classList.remove('is-editing');
+   message.hidden=false;meta.hidden=false;if(history)history.hidden=false;
+   if(restoreFocus)trigger.focus({preventScroll:true});
+   scheduleOutlineUpdate();
+ }
+ function sourceTextDetails(bubble,original){
+   const disclosure=document.createElement('details');disclosure.className='midOriginal';
+   const summary=document.createElement('summary');summary.textContent='查看出图时的原始需求';
+   const text=document.createElement('p');text.textContent=original;
+   disclosure.append(summary,text);bubble.append(disclosure);
+ }
+ function saveInlineEdit(){
+   if(!inlineEdit)return;
+   const {bubble,message,meta,trigger,input,row}=inlineEdit;
+   const next=input.value.trim();if(!next||next===message.textContent)return;
+   if(!originalMessages.has(bubble))originalMessages.set(bubble,message.textContent);
+   const original=originalMessages.get(bubble);
+   message.textContent=next;trigger.dataset.message=next;
+   const edited=next!==original;
+   let label=meta.querySelector('.midEditedLabel');
+   if(edited&&!label){label=document.createElement('span');label.className='midEditedLabel';label.textContent='已编辑';meta.insertBefore(label,trigger);}
+   else if(!edited&&label)label.remove();
+   finishInlineEdit();
+   const history=bubble.querySelector('.midOriginal');
+   if(edited&&row.hasAttribute('data-turn')&&!history)sourceTextDetails(bubble,original);
+   else if(!edited&&history)history.remove();
+   const item=outlineTurns.get(row.dataset.outlineTurn);
+   if(item){
+     item.title=condensed(next,78);
+     item.button.setAttribute('aria-label','第 '+item.number+' 轮 · '+item.title+' · '+item.status);
+     if(activePreview===item)showOutline(item);
+   }
+   announce('已保存这条消息的修改。');
+ }
+ function startInlineEdit(trigger){
+   const bubble=trigger.closest('.midPrompt');
+   if(!bubble||inlineEdit?.bubble===bubble)return;
+   if(inlineEdit)finishInlineEdit(true,false);
+   const row=bubble.closest('[data-outline-turn]'),message=bubble.querySelector(':scope > p'),meta=bubble.querySelector('.midPromptMeta');
+   if(!row||!message||!meta)return;
+   closeOutline();
+   const history=bubble.querySelector('.midOriginal');
+   const form=document.createElement('form');form.id='midInlineEdit';form.className='midInlineEdit';
+   const label=document.createElement('label');label.htmlFor='midInlineText';label.textContent='编辑这条消息';
+   const input=document.createElement('textarea');input.id='midInlineText';input.required=true;input.rows=2;
+   input.value=pendingInline.get(bubble)??message.textContent;
+   if(row.hasAttribute('data-turn')){
+     const hint=document.createElement('p');hint.className='midEditHint';hint.id='midInlineHint';hint.textContent='已生成的结果仍对应出图时的原始需求。';
+     input.setAttribute('aria-describedby',hint.id);form.append(label,input,hint);
+   }else form.append(label,input);
+   const actions=document.createElement('div');actions.className='midEditActions';
+   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';
+   const save=document.createElement('button');save.type='submit';save.className='midEditSave';save.textContent='保存';
+   const refresh=()=>{
+     save.disabled=!input.value.trim()||input.value.trim()===message.textContent;
+     input.style.height='auto';input.style.height=Math.min(200,input.scrollHeight+2)+'px';
+   };
+   cancel.addEventListener('click',()=>finishInlineEdit());
+   input.addEventListener('input',refresh);
+   input.addEventListener('keydown',e=>{
+     if(e.isComposing)return;
+     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finishInlineEdit();}
+     else if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();form.requestSubmit();}
+   });
+   form.addEventListener('submit',e=>{e.preventDefault();saveInlineEdit();});
+   actions.append(cancel,save);form.append(actions);
+   message.hidden=true;meta.hidden=true;if(history)history.hidden=true;
+   bubble.append(form);bubble.classList.add('is-editing');
+   inlineEdit={bubble,message,meta,trigger,form,input,history,row};
+   refresh();
+   input.focus({preventScroll:true});input.setSelectionRange(input.value.length,input.value.length);
+   const view=pane.getBoundingClientRect(),box=bubble.getBoundingClientRect();
+   if(box.top<view.top+8||box.bottom>view.bottom-10){
+     const next=box.height>view.height-18||box.top<view.top+8?box.top-view.top-10:box.bottom-view.bottom+10;
+     pane.scrollTop+=next;
+   }
+   scheduleOutlineUpdate();
+ }
+ root.addEventListener('click',e=>{
+   const b=e.target.closest('[data-mid-action]');
+   if(!b)return;
+   const a=b.dataset.midAction;
+   if(a==='version'){api.selectVersion(b.dataset.version,'chat');sync(b.dataset.version);}
+   if(a==='data'){api.selectVersion(b.dataset.version,'chat');api.data();sync(b.dataset.version);}
+   if(a==='source'){if(api.showSource) api.showSource();else api.data();}
+   if(a==='edit')startInlineEdit(b);
+ });
+ sync(version);
+ return {sync,locate};
+}
+</script>
+
+  <div class="wb-splitcol"><div class="wb-splitter" id="splitter" tabindex="0" role="separator" aria-label="调整聊天与结果栏宽" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="75" aria-valuenow="47" title="拖动调整栏宽，双击恢复"></div></div>
+  <section class="wb-result" id="legacyResult" aria-label="绘图结果">
+   <header class="wb-result-head">
+    <div class="wb-result-meta">
+     <div class="wb-heading"><div class="wb-eyebrow">绘图结果 · <span id="headingVersion">版本 4</span></div><h1 id="figureTitle">GO 富集柱状图 + 火山图</h1></div>
+     <div class="wb-actions">
+      <button class="wb-button" id="sourceReturn" data-wb-act="return" hidden><span data-wb-icon="back"></span>返回原记录</button>
+      <div class="wb-popwrap"><button class="wb-button soft" id="versionButton" data-wb-act="menu-version" aria-expanded="false" aria-controls="versionPop"><span data-wb-icon="clock"></span><span id="versionButtonLabel">版本 4</span><span data-wb-icon="down"></span></button>
+       <div class="wb-pop wb-versionpop" id="versionPop" hidden>
+        <h3>运行历史 · 4 个版本</h3>
+        <button data-wb-version="4"><strong>V4</strong> 左右并排组合图<span class="cap" data-wb-current="4"></span></button>
+        <button disabled title="V3 已归档，演示数据不可查看"><strong>V3</strong> 历史版本<span class="cap">已归档</span></button>
+        <button disabled title="V2 已归档，演示数据不可查看"><strong>V2</strong> 历史版本<span class="cap">已归档</span></button>
+        <button data-wb-version="1"><strong>V1</strong> GO 富集单图<span class="cap" data-wb-current="1"></span></button>
+       </div>
+      </div>
+      <button class="wb-button" data-wb-act="checks">运行详情</button>
+      <div class="wb-popwrap"><button class="wb-button" id="downloadButton" data-wb-act="menu-download" aria-expanded="false" aria-controls="downloadPop"><span data-wb-icon="dl"></span>下载<span data-wb-icon="down"></span></button><div class="wb-pop" id="downloadPop" hidden><h3>下载当前版本示例</h3><button data-wb-act="save-svg"><span data-wb-icon="fig"></span>图片 SVG</button><button data-wb-act="save-code"><span data-wb-icon="code"></span>R 脚本示例</button><button data-wb-act="save-data"><span data-wb-icon="table"></span>数据示例 CSV</button></div></div>
+      <span class="wb-quick-group"><button type="button" class="wb-layout-shortcut" id="focusPlot" data-wb-act="plotfocus" aria-controls="legacyChat" aria-pressed="false" aria-label="展示绘图区，布局快捷操作" title="展开绘图区，暂时隐藏聊天区"><span class="wb-quick-icon" data-wb-icon="layout-grow"></span><span class="paneBtnText">展示</span></button></span>
+      
+     </div>
+    </div>
+    <div class="wb-result-line">
+     <div class="wb-tabs" role="tablist" id="resultTabs" aria-label="绘图结果视图">
+      <button class="wb-tab" role="tab" id="tab-image" data-wb-tab="image" aria-controls="view-image" aria-selected="true"><span data-wb-icon="fig"></span>图片</button>
+      <button class="wb-tab" role="tab" id="tab-code" data-wb-tab="code" aria-controls="view-code" aria-selected="false" tabindex="-1"><span data-wb-icon="code"></span>代码</button>
+      <button class="wb-tab" role="tab" id="tab-data" data-wb-tab="data" aria-controls="view-data" aria-selected="false" tabindex="-1"><span data-wb-icon="table"></span>数据</button>
+     </div>
+     <div class="wb-status" id="resultStatus"></div>
+    </div>
+   </header>
+   <div class="wb-mainview" id="view-image" role="tabpanel" aria-labelledby="tab-image">
+    <div class="wb-toolbar" aria-label="图片查看工具">
+     <button class="wb-button soft" id="fit" data-wb-act="fit">适应窗口</button>
+     <button class="wb-iconbutton" data-wb-act="minus" data-wb-icon="minus" aria-label="缩小图片" title="缩小图片"></button>
+     <span class="wb-zoomtag" id="zoom" aria-live="polite">适应</span>
+     <button class="wb-iconbutton" data-wb-act="plus" data-wb-icon="plus" aria-label="放大图片" title="放大图片"></button>
+     <button class="wb-button" data-wb-act="full"><span data-wb-icon="expand"></span>全屏查看</button>
+    </div>
+    <div class="wb-stage" id="stage"><div class="wb-paper" id="sheet"></div><div class="wb-plot-caption"><span id="plotHint">示意图</span><button class="wb-link" id="plotLocate" data-wb-act="locate"><span data-wb-icon="link"></span>定位到本轮对话</button></div></div>
+   </div>
+   <div class="wb-sheetview" id="view-code" role="tabpanel" aria-labelledby="tab-code" hidden>
+    <div class="wb-codehead"><h2 id="codeTitle"></h2><button class="wb-button" data-wb-act="copy"><span data-wb-icon="copy"></span>复制代码</button></div>
+    <p class="wb-help">示例代码仅供交互演示，正式源码以平台运行产物为准。</p>
+    <pre class="wb-codebox"><code id="codeBlock"></code></pre>
+    <details class="wb-fold"><summary>本次运行参数</summary><pre class="wb-codebox"><code id="codeParams"></code></pre></details>
+   </div>
+   <div class="wb-sheetview" id="view-data" role="tabpanel" aria-labelledby="tab-data" hidden>
+    <div class="wb-source" id="sourceBox"><span>组合图来源图件 · <strong>火山图 V5</strong></span><button class="wb-link" data-wb-act="source" aria-label="查看火山图 V5 来源">查看来源 <span data-wb-icon="right"></span></button></div>
+    <div class="wb-data-tabs" aria-label="数据分层">
+     <button class="wb-button" data-wb-layer="raw" aria-pressed="true">原始数据</button><button class="wb-button" data-wb-layer="process" aria-pressed="false">过程数据</button><button class="wb-button" data-wb-layer="result" aria-pressed="false">结果数据</button>
+    </div>
+    <div id="dataPanel"></div>
+   </div>
+   <footer class="wb-footer"><button class="wb-link" id="footerLocate" data-wb-act="locate"><span data-wb-icon="link"></span>定位到本轮对话</button><span id="actionStatus" hidden></span><button class="wb-button primary" data-wb-act="save-tool"><span data-wb-icon="mark"></span>保存为工具</button></footer>
+  </section>
+ </main>
+</div>
+<dialog class="wb-dialog" id="detailsDialog" aria-labelledby="detailsTitle"><header class="wb-dialog-head"><h2 id="detailsTitle"></h2><form method="dialog"><button class="wb-iconbutton" aria-label="关闭运行详情" data-wb-icon="close"></button></form></header><div class="wb-dialog-body" id="detailBody"></div></dialog>
+<dialog class="wb-dialog wide" id="plotDialog" aria-labelledby="plotTitle"><header class="wb-dialog-head"><h2 id="plotTitle"></h2><form method="dialog"><button class="wb-iconbutton" aria-label="关闭全屏查看" data-wb-icon="close"></button></form></header><div class="wb-fullplot" id="fullPlot"></div></dialog>
+<dialog class="wb-dialog" id="toolDialog" aria-labelledby="toolTitle"><header class="wb-dialog-head"><h2 id="toolTitle">保存为工具</h2><form method="dialog"><button class="wb-iconbutton" aria-label="取消保存工具" data-wb-icon="close"></button></form></header><form class="wb-dialog-body" id="toolForm"><p>将当前版本的图形类型和运行参数保存为工具。原型只演示保存结果。</p><label>工具名称<input id="toolName" required maxlength="50"></label><button class="wb-button primary" type="submit">保存工具</button></form></dialog>
+<div class="wb-toast" id="wbToast" role="status" hidden></div>
+<script>
+function plotSvg(mode = 'combined', layout = 'side', palette = 'classic', labels = true) {
+  const combined = mode !== 'enrichment' && mode !== 'volcano';
+  const stacked = combined && layout === 'stack';
+  const width = combined && !stacked ? 860 : 435;
+  const height = stacked ? 718 : 365;
+  const c = palette === 'cool'
+    ? {BP:'#7198BF', CC:'#857FBA', MF:'#6EA8A0'}
+    : {BP:'#D77A73', CC:'#8794C1', MF:'#8DBEB3'};
+  const ink = '#253247', muted = '#536278', grid = '#EDF0F4', axis = '#B6C0CE';
+  const hline = (x1, x2, y, stroke = grid, dash = '') => `<path d="M${x1} ${y}H${x2}" fill="none" stroke="${stroke}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+  const vline = (x, y1, y2, stroke = grid, dash = '') => `<path d="M${x} ${y1}V${y2}" fill="none" stroke="${stroke}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+  const t = (x, y, s, a = 'middle', z = 11, fill = muted, weight = 450) =>
+    `<text x="${x}" y="${y}" text-anchor="${a}" font-size="${z}" font-weight="${weight}" fill="${fill}">${s}</text>`;
+  const title = (name, id) =>
+    `${combined && labels ? t(18,34,id,'start',17,ink,750) : ''}${t(217,34,name,'middle',16,ink,700)}`;
+
+  const terms = [
+    ['sperm flagellum', .77, 'CC'],
+    ['9+2 motile cilium', .76, 'CC'],
+    ['motile cilium', .737, 'CC'],
+    ['microtubule motor activity', .681, 'MF'],
+    ['male gamete generation', .665, 'BP'],
+    ['spermatogenesis', .648, 'BP'],
+    ['gamete generation', .612, 'BP'],
+    ['sexual reproduction', .604, 'BP'],
+    ['helicase activity', .557, 'MF'],
+    ['microtubule cytoskeleton', .481, 'CC'],
+    ['ATP-dependent activity', .448, 'MF'],
+    ['ATP binding', .377, 'MF']
+  ];
+  const bx0 = 160, bx1 = 412, by0 = 80, by1 = 305;
+  const barX = v => bx0 + (bx1 - bx0) * v / .8;
+  const legend = Object.keys(c).map((k, i) => {
+    const x = 224 + i * 44;
+    return `<rect x="${x}" y="53" width="11" height="11" rx="2" fill="${c[k]}"/>${t(x+15,62,k,'start',10.6)}`;
+  }).join('');
+  const enrichment = title('GO Enrichment Analysis', 'A') + t(215,62,'Category','end',10.6,ink,650) + legend
+    + [0,.2,.4,.6,.8].map(v => vline(barX(v),by0,by1,v === 0 ? axis : grid)
+      + t(barX(v),by1+17,v.toFixed(1))).join('')
+    + terms.map(([term,value,cat],i) => {
+      const y = 86 + i * 18;
+      return t(bx0-8,y+9.7,term,'end',10.45,muted,475)
+        + `<rect x="${bx0+.4}" y="${y}" width="${(barX(value)-bx0-.4).toFixed(2)}" height="12" rx="1.8" fill="${c[cat]}"/>`;
+    }).join('')
+    + hline(bx0,bx1,by1,axis) + t((bx0+bx1)/2,342,'Rich Factor','middle',11.5,ink,600);
+
+  const px0 = 66, px1 = 412, py0 = 80, py1 = 305;
+  const scX = v => px0 + (px1-px0)*(v+3.2)/11.15;
+  const scY = v => py1 - (py1-py0)*(v+.055)/1.46;
+  const points = [
+    [-2.81,.012,5.5],[-2.64,.014,5.8],[-1.68,.028,6.4],[-1.34,.013,5.2],
+    [-1.19,.019,5.4],[-.93,.007,5.4],[-.84,.023,4.8],[-.66,.012,5.5],
+    [-.52,.022,6],[-.42,.004,5.1],[-.31,.027,5],[-.2,.009,4.9],
+    [-.02,.016,5.8],[.12,.006,5],[.21,.021,5.4],[.35,.011,5.6],
+    [.49,.031,5.2],[.66,.007,5.9],[.84,.021,5.5],[1.02,.035,5.7],
+    [1.13,.008,5.2],[1.24,.016,4.8],[1.37,.006,4.9],[1.51,.027,5.7],
+    [1.63,.018,5.4],[1.87,.022,5.7],[2.02,.03,5.1],[2.24,.011,6.1],
+    [2.5,.017,5.1],[2.7,.022,5.3],[2.91,.009,5.3],[3.14,.02,5.7],
+    [5.77,.035,6],[7.31,.012,5.8]
+  ];
+  const volcano = title('Volcano Plot: Group A vs B', 'B')
+    + [-2.5,0,2.5,5,7.5].map(v => vline(scX(v),py0,py1) + t(scX(v),py1+17,v.toFixed(1))).join('')
+    + [0,.5,1].map(v => hline(px0,px1,scY(v)) + t(px0-8,scY(v)+4,v.toFixed(1),'end')).join('')
+    + vline(scX(-1),py0,py1,'#8997A9','4 5') + vline(scX(1),py0,py1,'#8997A9','4 5')
+    + hline(px0,px1,scY(1.3),'#8997A9','4 5')
+    + vline(px0,py0,py1,axis) + hline(px0,px1,py1,axis)
+    + points.map(([x,y,r]) => `<circle cx="${scX(x).toFixed(2)}" cy="${scY(y).toFixed(2)}" r="${r}" fill="#8792A0" fill-opacity=".53" stroke="#748395" stroke-opacity=".24" stroke-width=".65"/>`).join('')
+    + `<g transform="rotate(-90 21 193)">${t(21,193,'−log10(adjusted P-value)','middle',11.3,ink,600)}</g>`
+    + t((px0+px1)/2,342,'log2 Fold Change (B/A)','middle',11.5,ink,600)
+    + '<circle cx="220" cy="58" r="4.5" fill="#8792A0" fill-opacity=".60"/>' + t(230,62,'NS','start',10.6);
+
+  const display = combined
+    ? `<g>${enrichment}</g><g transform="translate(${stacked ? '0 351' : '425 0'})">${volcano}</g>`
+    : (mode === 'enrichment' ? enrichment : volcano);
+  const description = combined
+    ? 'GO 富集柱状图与火山图，示意数据'
+    : mode === 'enrichment' ? 'GO 富集柱状图，示意数据' : '火山图，示意数据';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${description}" font-family="Arial, Helvetica, sans-serif"><title>${description}</title><rect width="${width}" height="${height}" fill="#FFFFFF"/>${display}</svg>`;
+}
+
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const all=s=>Array.from(document.querySelectorAll(s));
+const set=(id,value)=>$(id).textContent=value;
+const html=(id,value)=>$(id).innerHTML=value;
+const icon=name=>'<svg class="wb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-'+name+'"></use></svg>';
+all('[data-wb-icon]').forEach(n=>n.innerHTML=icon(n.dataset.wbIcon));
+const info={
+ '1':{title:'GO 富集柱状图',hash:'8826c3d',kind:'enrichment',code:'go_enrichment.R',status:'平台检查通过',checks:'7 项检查通过。',caption:'单图 · Rich Factor = DEG ÷ Total'},
+ '4':{title:'GO 富集柱状图 + 火山图',hash:'24b9f97',kind:'combined',code:'composite_enrichment_volcano.R',status:'已复现',checks:'5 项检查通过，1 项跳过。',caption:'组合图 · 左侧重绘富集柱状图，右侧复用火山图 V5'},
+ '5':{title:'Volcano Plot: Group A vs B',hash:'6ac773',kind:'volcano',code:'volcano_plot.R',status:'来源图件',checks:'来源图件未附带完整运行检查。',caption:'来源图件 · V4 组合图引用了这一版本'}
+};
+const codes={
+ '1':'# GO 富集柱状图 · ggplot2 示例\nlibrary(ggplot2)\ngo$RichFactor <- go$DEG / go$Total\nggplot(go, aes(RichFactor, reorder(Term, RichFactor),\n               fill = Category)) + geom_col()',
+ '4':'# 组合图示例 · A 富集柱状图 + B 火山图\nlibrary(ggplot2)\ngo$RichFactor <- go$DEG / go$Total\npanel_a <- ggplot(go, aes(RichFactor, reorder(Term, RichFactor),\n                       fill = Category)) + geom_col()\n# 面板 B：复用火山图 V5（6ac773）',
+ '5':'# 火山图引用来源 · V5（6ac773）\n# 来源记录关联 data.tsv、group.tsv。\n# 正式脚本未随来源图件归档。'
+};
+const raw=[['Term','Category','DEG','Total','Pvalue'],['sperm flagellum','CC',15,20,'0.0042'],['9+2 motile cilium','CC',14,19,'0.0051'],['motile cilium','CC',16,22,'0.0088'],['microtubule motor activity','MF',10,15,'0.017']];
+const dat={
+ raw:{file:'表.xlsx',sub:'原始输入 · 22 行 × 5 列（原记录）',rows:raw},
+ process:{file:'enrichment_processed.csv',sub:'按 DEG / Total 计算 Rich Factor（演示）',rows:[['Term','Category','Rich Factor'],['sperm flagellum','CC','0.750'],['9+2 motile cilium','CC','0.737'],['motile cilium','CC','0.727']]},
+ result:{file:'enrichment_result.csv',sub:'绘图使用的排序结果（演示）',rows:[['Rank','Term','Rich Factor'],[1,'sperm flagellum','0.750'],[2,'9+2 motile cilium','0.737'],[3,'motile cilium','0.727']]}
+};
+const srcData={
+ raw:{file:'data.tsv · group.tsv',sub:'来源文件 · 表结构为演示',rows:[['Feature','Sample','Value'],['Feature_01','A01','5.4'],['Feature_01','B01','6.1']]},
+ process:{file:'differential_summary.tsv',sub:'差异摘要（演示）',rows:[['Feature','log2FC','Pvalue'],['Feature_01','0.18','0.54'],['Feature_02','-0.44','0.71']]},
+ result:{file:'volcano_plot_data.tsv',sub:'出图数据（演示）',rows:[['Feature','log2FC','Padjust','Status'],['Feature_01','0.18','0.91','NS'],['Feature_02','-0.44','0.93','NS']]}
+};
+const state={version:'4',tab:'image',layer:'raw',layout:'balanced',zoom:100,split:47,actualSplit:47,back:null,patch:null};
+const media=matchMedia('(max-width:720px)');
+const navPreference='research-plot-sidebar-v2', projectWidthPreference='research-plot-sidebar-width-v1';
+let desktopProjects=true,mobileProjects=false,projectTreeExpanded=true,projectWidth=null,projectDrag=null;
+try{
+ desktopProjects=localStorage.getItem(navPreference)!=='collapsed';
+ const saved=Number(localStorage.getItem(projectWidthPreference));
+ if(Number.isFinite(saved)&&saved>=132&&saved<=360)projectWidth=saved;
+}catch{}
+const item=()=>info[state.version];
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const refs=()=>window.wbReferences;
+const chat=initLegacyChat({
+ getVersion:()=>state.version, selectVersion:(version)=>switchVersion(version,true),
+ data:()=>showTab('data',true), toast:notify, patchPlot:settings=>{state.patch=settings;switchVersion('1',true);},
+ showSource, getTables:()=>refs()?.getSelected()||[], clearTables:()=>refs()?.clearSelection?.(),
+ previewTable:name=>refs()?.openPreview?.(name)
+});
+window.wbReferences=initTableReferences();
+let previousFocus, toastTimer;
+function notify(message){
+ clearTimeout(toastTimer);set('wbToast',message);$('wbToast').hidden=false;
+ toastTimer=setTimeout(()=>$('wbToast').hidden=true,2400);
+}
+function showLayout(layout){
+ state.layout=layout;
+ $('workspace').classList.toggle('only-plot',layout==='plotfocus');
+ $('workspace').classList.toggle('only-chat',layout==='chatfocus');
+ const chatFull=layout==='chatfocus',plotFull=layout==='plotfocus';
+ [['focusChat',chatFull,'聊天区','展开聊天区，暂时隐藏绘图结果'],
+  ['focusPlot',plotFull,'绘图区','展开绘图区，暂时隐藏聊天区']].forEach(([id,on,pane,hint])=>{
+  const b=$(id);if(!b)return;
+  const label=on?'恢复并排':'展示';
+  b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?label:'展示'+pane)+'，布局快捷操作');
+  b.title=on?'恢复聊天与绘图结果并排显示':hint;
+  b.querySelector('.paneBtnText').textContent=label;
+  b.querySelector('.wb-quick-icon').innerHTML=icon(on?'layout-restore':'layout-grow');
+ });
+ const nav=$('shell');
+ if(chatFull||plotFull){
+  if(!nav.classList.contains('nav-collapsed'))state.navAuto=true;
+  showProjects(false);
+ }else if(state.navAuto){state.navAuto=false;showProjects(true);}
+ for(const [id,key] of [['balanced','balanced'],['chatFocus','chatfocus'],['plotFocus','plotfocus']]) $(id)?.setAttribute('aria-pressed',String(layout===key));
+ requestAnimationFrame(adjustChart);
+}
+function showProjects(show,remember=false){
+ $('shell').classList.toggle('nav-collapsed',!show);
+ const label=show?'折叠项目侧栏':'展开项目侧栏';
+ const toggle=$('toggleProjects');
+ toggle.title=label;toggle.setAttribute('aria-label',label);toggle.setAttribute('aria-expanded',String(show));
+ toggle.innerHTML=icon(show?'panel-close':'panel-open');
+ syncProjectTree();
+ syncProjectWidth();
+ if(!show&&projectDrag)finishProjectDrag(false);
+ if(remember){
+  if(media.matches)mobileProjects=show;
+  else{
+   desktopProjects=show;
+   try{localStorage.setItem(navPreference,show?'expanded':'collapsed');}catch{}
+  }
+ }
+ requestAnimationFrame(adjustChart);
+}
+function syncProjectTree(){
+ const compact=$('shell').classList.contains('nav-collapsed');
+ $('records').hidden=!projectTreeExpanded&&(!compact||media.matches);
+ $('projectTree').setAttribute('aria-expanded',String(projectTreeExpanded));
+}
+function projectWidthBounds(){
+ const available=$('shell').clientWidth;
+ const mainMinimum=available<=910?558:640;
+ const min=available<=829?132:156;
+ return [min,Math.max(min,Math.min(360,available-mainMinimum))];
+}
+function projectDefaultWidth(){
+ return parseFloat(getComputedStyle($('shell')).getPropertyValue('--wb-nav-w'))||240;
+}
+function syncProjectWidth(){
+ const shell=$('shell'), divider=$('projectResizer'), [min,max]=projectWidthBounds();
+ const actual=Math.round(Math.max(min,Math.min(max,projectWidth??projectDefaultWidth())));
+ if(projectWidth!==null||actual!==projectDefaultWidth()) shell.style.setProperty('--wb-nav-custom',actual+'px');
+ else shell.style.removeProperty('--wb-nav-custom');
+ divider.setAttribute('aria-valuemin',String(min));
+ divider.setAttribute('aria-valuemax',String(max));
+ divider.setAttribute('aria-valuenow',String(actual));
+ divider.setAttribute('aria-valuetext',actual+' 像素');
+}
+function storeProjectWidth(){
+ try{
+  if(projectWidth===null)localStorage.removeItem(projectWidthPreference);
+  else localStorage.setItem(projectWidthPreference,String(projectWidth));
+ }catch{}
+}
+function setProjectWidth(width,remember=false){
+ if(width===null)projectWidth=null;
+ else{
+  const [min,max]=projectWidthBounds();
+  projectWidth=Math.round(Math.max(min,Math.min(max,width)));
+ }
+ syncProjectWidth();
+ if(remember)storeProjectWidth();
+}
+function finishProjectDrag(commit){
+ const drag=projectDrag;
+ if(!drag)return;
+ projectDrag=null;
+ $('shell').classList.remove('nav-resizing');
+ document.body.classList.remove('dragging');
+ if(!commit){projectWidth=drag.original;syncProjectWidth();}
+ else if(drag.moved)storeProjectWidth();
+}
+const projectResizer=$('projectResizer');
+projectResizer.addEventListener('pointerdown',e=>{
+ if(e.button!==0||!e.isPrimary||projectDrag||document.body.classList.contains('dragging'))return;
+ const measured=$('projectSidebar').getBoundingClientRect().width;
+ projectDrag={id:e.pointerId,start:e.clientX,width:measured,original:projectWidth,moved:false};
+ projectResizer.focus({preventScroll:true});
+ projectResizer.setPointerCapture(e.pointerId);
+ $('shell').classList.add('nav-resizing');
+ document.body.classList.add('dragging');
+ e.preventDefault();
+});
+projectResizer.addEventListener('pointermove',e=>{
+ if(projectDrag?.id!==e.pointerId)return;
+ const delta=e.clientX-projectDrag.start;
+ if(!projectDrag.moved&&Math.abs(delta)<2)return;
+ projectDrag.moved=true;setProjectWidth(projectDrag.width+delta);
+});
+projectResizer.addEventListener('pointerup',e=>{if(projectDrag?.id===e.pointerId)finishProjectDrag(true);});
+for(const event of ['pointercancel','lostpointercapture'])projectResizer.addEventListener(event,e=>{if(projectDrag?.id===e.pointerId)finishProjectDrag(false);});
+projectResizer.addEventListener('dblclick',()=>setProjectWidth(null,true));
+projectResizer.addEventListener('keydown',e=>{
+ const width=Number(projectResizer.getAttribute('aria-valuenow')),[min,max]=projectWidthBounds();
+ const steps={ArrowLeft:width-12,ArrowRight:width+12,Home:min,End:max,Enter:null};
+ if(!Object.hasOwn(steps,e.key))return;
+ e.preventDefault();setProjectWidth(steps[e.key],true);
+});
+function activeRange(){
+ const width=$('workspace').clientWidth-29;
+ const small=innerWidth<=910; 
+ return [Math.min(49,Math.max(25,(small?275:305)/Math.max(width,1)*100)),Math.max(51,Math.min(75,100-(small?250:300)/Math.max(width,1)*100))];
+}
+function split(percent,remember=true){
+ if(remember)state.split=percent;
+ const [min,max]=activeRange();
+ const effective=state.actualSplit=Math.min(max,Math.max(min,percent));
+ $('workspace').style.setProperty('--split',effective.toFixed(1)+'%');
+ $('splitter').setAttribute('aria-valuemin',String(Math.round(min)));
+ $('splitter').setAttribute('aria-valuemax',String(Math.round(max)));
+ $('splitter').setAttribute('aria-valuenow',String(Math.round(effective)));
+ $('splitter').setAttribute('aria-valuetext','聊天占 '+Math.round(effective)+'%');
+}
+const grip=$('splitter');
+grip.addEventListener('pointerdown',e=>{
+ if(e.button!==0||state.layout!=='balanced')return;
+ grip.focus({preventScroll:true});grip.setPointerCapture(e.pointerId);grip.classList.add('dragging');document.body.classList.add('dragging');e.preventDefault();
+});
+grip.addEventListener('pointermove',e=>{
+ if(!grip.hasPointerCapture(e.pointerId))return;
+ const rect=$('workspace').getBoundingClientRect();
+ split((e.clientX-rect.left-12)/(rect.width-29)*100);
+});
+function endDrag(){grip.classList.remove('dragging');document.body.classList.remove('dragging');}
+grip.addEventListener('lostpointercapture',endDrag);grip.addEventListener('dblclick',()=>{if(state.layout==='balanced')split(47);});
+grip.addEventListener('keydown',e=>{
+ const move={ArrowLeft:state.actualSplit-4,ArrowRight:state.actualSplit+4,Home:activeRange()[0],End:activeRange()[1]};
+ if(e.key in move){e.preventDefault();split(move[e.key]);}
+});
+function image(){
+ const opts=state.version==='1'?state.patch:null;
+ let svg=plotSvg(item().kind,'side','classic',true);
+ if(opts?.title) svg=svg.replace('GO Enrichment Analysis',esc(opts.title));
+ return svg;
+}
+function adjustChart(){
+ const stage=$('stage'),paper=$('sheet'),svg=paper.querySelector('svg');
+ if(!svg||!stage.clientWidth||!stage.clientHeight)return;
+ const view=svg.viewBox.baseVal,ratio=view.width/view.height;
+ const patch=state.version==='1'?state.patch:null;
+ const custom=patch&& Number(patch.width)>0&&Number(patch.height)>0;
+ if(custom){svg.style.aspectRatio=Number(patch.width)+'/'+Number(patch.height);}
+ const capacity=Math.max(130,Math.min(stage.clientWidth-26, (stage.clientHeight-43)*(custom?Number(patch.width)/Number(patch.height):ratio),1280));
+ paper.style.maxWidth='none';paper.style.width=(capacity*state.zoom/100)+'px';
+ set('zoom',state.zoom===100?'适应':state.zoom+'%');
+ $('fit').setAttribute('aria-pressed',String(state.zoom===100));
+}
+function showTab(tab,focus=false){
+ if(state.layout==='chatfocus')showLayout('balanced');
+ state.tab=tab;
+ all('[data-wb-tab]').forEach(btn=>{
+  const active=btn.dataset.wbTab===tab;btn.setAttribute('aria-selected',String(active));btn.tabIndex=active?0:-1;
+  $('view-'+btn.dataset.wbTab).hidden=!active;
+ });
+ $('plotLocate').hidden=state.version==='5';
+ $('footerLocate').hidden=state.version==='5'||tab==='image';
+ if(tab==='image')requestAnimationFrame(adjustChart);
+ if(focus)$('tab-'+tab).focus();
+}
+function showLayer(layer){
+ state.layer=layer;const d=(state.version==='5'?srcData:dat)[layer];
+ all('[data-wb-layer]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wbLayer===layer)));
+ $('sourceBox').hidden=state.version!=='4';
+ const t='<table class="wb-data-grid" aria-label="数据示例"><thead><tr>'+d.rows[0].map(v=>'<th scope="col">'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+d.rows.slice(1).map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ html('dataPanel','<div class="wb-data-card"><h3>'+esc(d.file)+'</h3><p class="wb-help">'+esc(d.sub)+' · 以下为示意行</p>'+t+'</div>');
+}
+function render(){
+ const v=item(),s=state.version==='5';
+ set('figureTitle',v.title);set('headingVersion','版本 '+state.version);set('versionButtonLabel','版本 '+state.version);
+ $('sourceReturn').hidden=!s;
+ $('versionButton').hidden=s;
+ $('recordRoot').removeAttribute('aria-current');$('recordSource').removeAttribute('aria-current');
+ $(s?'recordSource':'recordRoot').setAttribute('aria-current','page');
+ set('mobileCurrent',s?'· 火山图':'· 富集柱状图');
+ for(const b of all('[data-wb-version]')){
+  const selected=b.dataset.wbVersion===state.version;
+  if(selected)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+ }
+ for(const x of all('[data-wb-current]'))x.textContent=x.dataset.wbCurrent===state.version?'当前查看':'';
+ html('resultStatus','<span class="wb-badge">'+icon(s?'link':'check')+' '+v.status+'</span>'+(s?'':'<span class="wb-badge warn">'+icon('alert')+' 科学语义待核查</span>'));
+ set('plotHint','示意图 · '+v.caption);
+ set('codeTitle',v.code);set('codeBlock',codes[state.version]);
+ const settings=(state.version==='4'?{width:16,height:7,resolution:300,seed:42,gap:0.03,panel_labels:['A','B']}:s?{source:'V5 · 6ac773'}:state.patch||{panel_width:8,panel_height:6,resolution:300,title:'GO Enrichment Analysis'});
+ set('codeParams',JSON.stringify(settings,null,2));
+ html('sheet',image());showLayer(state.layer);showTab(state.tab);chat.sync(state.version);
+}
+function switchVersion(version,openImage=false){
+ if(!info[version])return;
+ state.version=String(version);state.zoom=100;state.layer='raw';
+ if(openImage)state.tab='image';
+ if(state.version!=='5')state.back=null;
+ render();
+}
+function showSource(){
+ if(state.version==='5')return;
+ state.back={version:state.version,tab:state.tab,layer:state.layer,zoom:state.zoom};
+ switchVersion('5',true);
+}
+function returnSource(){
+ const back=state.back||{version:'4',tab:'image',layer:'raw',zoom:100};
+ Object.assign(state,back);state.back=null;render();
+ if(state.tab==='data')$('tab-data').focus();
+}
+function setZoom(next){
+ state.zoom=Math.max(55,Math.min(260,next));adjustChart();
+}
+function menu(name){
+ for(const [key,btn,pop] of [['version','versionButton','versionPop'],['download','downloadButton','downloadPop']]){
+  const open=name===key&&$(pop).hidden;
+  $(pop).hidden=!open;$(btn).setAttribute('aria-expanded',String(open));
+  if(open) $(pop).querySelector('[aria-current],button:not(:disabled)').focus();
+ }
+}
+function dialog(id){
+ previousFocus=document.activeElement;$(id).showModal();
+}
+function checks(){
+ const v=item();
+ set('detailsTitle','运行详情 · 版本 '+state.version);
+ const sci=state.version==='4'?'富集排序口径和复用火山图的统计结果仍需核对。':'平台检查状态不代表科学结论已核实。';
+ html('detailBody','<section><h3>运行与复现</h3><p>'+v.checks+'</p></section>'+(state.version==='5'?'':'<section><h3>科学语义待核查</h3><p>'+sci+'</p></section>')+(state.version==='4'?'<section><h3>视觉审阅</h3><p>原记录显示视觉审阅未开启，导出前可全屏检查版式。</p></section>':'')+'<p>运行标识：'+v.hash+'</p>');
+ dialog('detailsDialog');
+}
+function locate(){
+ if(state.layout==='plotfocus')showLayout('balanced');
+ chat.locate(state.version);
+}
+function dl(text,ext,type){
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}));
+ a.href=url;a.download='plot-V'+state.version+'-demo.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
+ menu();$('downloadButton').focus();notify('已下载当前版本示例');
+}
+async function copy(){
+ let ok=false;
+ try{await navigator.clipboard.writeText(codes[state.version]);ok=true;}
+ catch{const node=document.createElement('textarea');node.value=codes[state.version];node.style.position='fixed';node.style.opacity=0;document.body.append(node);node.select();ok=document.execCommand('copy');node.remove();}
+ notify(ok?'已复制代码示例':'请选中代码手动复制');
+}
+const actions={
+ projects:()=>showProjects($('shell').classList.contains('nav-collapsed'),true),
+ balanced:()=>{showLayout('balanced');split(state.split);},
+ chatfocus:()=>showLayout(state.layout==='chatfocus'?'balanced':'chatfocus'),
+ plotfocus:()=>showLayout(state.layout==='plotfocus'?'balanced':'plotfocus'),
+ projecttree:()=>{projectTreeExpanded=!projectTreeExpanded;syncProjectTree();},
+ root:()=>{if(state.version==='5')returnSource();else showTab('image');},
+ 'empty-record':b=>notify((b.querySelector('.wb-nav-label')?.textContent||'该记录')+' 还没有绘图版本，可在下方描述需求生成。'),
+ source:showSource,return:returnSource,locate,checks,copy,
+ 'menu-version':()=>menu('version'),'menu-download':()=>menu('download'),
+ 'save-svg':()=>dl(image().replace('</svg>','<text x="20" y="15" fill="#435571" font-size="10">Illustrative figure</text></svg>'),'svg','image/svg+xml'),
+ 'save-code':()=>dl(codes[state.version],'R','text/plain;charset=utf-8'),
+ 'save-data':()=>dl((state.version==='5'?srcData:dat)[state.layer].rows.map(r=>r.join(',')).join('\n'),'csv','text/csv;charset=utf-8'),
+ minus:()=>setZoom(state.zoom-20),plus:()=>setZoom(state.zoom+20),fit:()=>setZoom(100),
+ full:()=>{set('plotTitle',item().title+' · V'+state.version);html('fullPlot',image());dialog('plotDialog');},
+ 'save-tool':()=>{$('toolName').value=item().title;dialog('toolDialog');}
+};
+document.addEventListener('click',e=>{
+ if(!e.target.closest('.wb-popwrap'))menu();
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ const d=b.dataset;
+ if(d.wbAct&&actions[d.wbAct])actions[d.wbAct](b);
+ if(d.wbTab)showTab(d.wbTab);
+ if(d.wbVersion){menu();switchVersion(d.wbVersion);$('versionButton').focus();}
+ if(d.wbLayer)showLayer(d.wbLayer);
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  const btn=!$('versionPop').hidden?$('versionButton'):!$('downloadPop').hidden?$('downloadButton'):null;
+  if(btn){menu();btn.focus();}
+ }
+ if(e.target.closest('#resultTabs')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+  const tabs=['image','code','data'],i=tabs.indexOf(state.tab);
+  const p=e.key==='Home'?0:e.key==='End'?2:(i+(e.key==='ArrowLeft'?2:1))%3;
+  e.preventDefault();showTab(tabs[p],true);
+ }
+});
+$('toolForm').addEventListener('submit',e=>{e.preventDefault();if(!$('toolName').value.trim())return;$('toolDialog').close();set('actionStatus','已保存示例：'+$('toolName').value.trim());$('actionStatus').hidden=false;notify('已在原型中保存工具示例');});
+for(const id of ['detailsDialog','toolDialog','plotDialog'])$(id).addEventListener('close',()=>previousFocus?.focus());
+if(window.ResizeObserver){
+ new ResizeObserver(adjustChart).observe($('stage'));
+ new ResizeObserver(()=>split(state.split,false)).observe($('workspace'));
+}
+window.addEventListener('resize',syncProjectWidth);
+media.addEventListener('change',e=>showProjects(e.matches?mobileProjects:desktopProjects));
+showProjects(media.matches?mobileProjects:desktopProjects);
+showLayout('balanced');split(47);render();
+setTimeout(()=>chat.locate(state.version),65);
+})();
+</script>
+</body>
+</html>
